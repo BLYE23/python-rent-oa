@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block page_title %}每月固定支出{% endblock %}
+
+{% block extra_head %}
+<style>
+  .expense-card { 
+    transition: transform 0.2s;
+  }
+  .expense-card:hover {
+    transform: translateY(-2px);
+  }
+  .expense-type-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+  }
+  .filter-form {
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题和操作栏 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-wallet2 text-warning me-2"></i>每月固定支出</h2>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+        <li class="breadcrumb-item active">每月固定支出</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card bg-primary text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">本月支出</h6>
+              <h4>¥{{ "%.2f"|format(stats.monthly_total) }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-currency-yen" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-info text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">上月支出</h6>
+              <h4>¥{{ "%.2f"|format(stats.last_monthly_total) }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-graph-down" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">本月记录数</h6>
+              <h4>{{ stats.monthly_records }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-list-ul" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">环比变化</h6>
+              <h4>
+                {% if stats.last_monthly_total > 0 %}
+                  {{ "%.1f"|format(((stats.monthly_total - stats.last_monthly_total) / stats.last_monthly_total) * 100) }}%
+                {% else %}
+                  N/A
+                {% endif %}
+              </h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-arrow-up-right" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筛选和搜索 -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-3">
+        <div class="col-md-3">
+          <label for="type" class="form-label">支出类型</label>
+          <select class="form-select" id="type" name="type">
+            <option value="">全部类型</option>
+            <option value="utilities" {{ 'selected' if current_type == 'utilities' }}>水电费</option>
+            <option value="internet" {{ 'selected' if current_type == 'internet' }}>网络费</option>
+            <option value="property" {{ 'selected' if current_type == 'property' }}>物业费</option>
+            <option value="maintenance" {{ 'selected' if current_type == 'maintenance' }}>维护费</option>
+            <option value="insurance" {{ 'selected' if current_type == 'insurance' }}>保险费</option>
+            <option value="other" {{ 'selected' if current_type == 'other' }}>其他费用</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="date_from" class="form-label">开始日期</label>
+          <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from }}">
+        </div>
+        <div class="col-md-2">
+          <label for="date_to" class="form-label">结束日期</label>
+          <input type="date" class="form-control" id="date_to" name="date_to" value="{{ date_to }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">&nbsp;</label>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-search"></i> 筛选
+            </button>
+            <a href="{{ url_for('recurring_bills.list_expenses') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-clockwise"></i> 重置
+            </a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 快捷操作按钮 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-0">支出记录列表</h5>
+      <small class="text-muted">共 {{ pagination.total }} 条记录</small>
+    </div>
+    <div class="btn-group" role="group">
+      <a href="{{ url_for('recurring_bills.add_expense') }}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> 录入固定支出
+      </a>
+      <a href="{{ url_for('recurring_bills.monthly_report') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-file-text"></i> 月度报表
+      </a>
+    </div>
+  </div>
+
+  <!-- 支出记录表格 -->
+  <div class="card shadow-sm">
+    <div class="card-body">
+      {% if expenses %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead class="table-light">
+            <tr>
+              <th>支出日期</th>
+              <th>支出名称</th>
+              <th>类型</th>
+              <th>金额</th>
+              <th>供应商</th>
+              <th>支付方式</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for expense in expenses %}
+            <tr>
+              <td>
+                <strong>{{ expense.expense_date.strftime('%Y-%m-%d') if expense.expense_date }}</strong>
+              </td>
+              <td>
+                <div>
+                  <strong>{{ expense.expense_name }}</strong>
+                  {% if expense.description %}
+                  <br><small class="text-muted">{{ expense.description[:50] }}{{ '...' if expense.description|length > 50 }}</small>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="badge bg-info">{{ expense.get_expense_type_display() }}</span>
+              </td>
+              <td>
+                <strong class="text-primary">¥{{ "%.2f"|format(expense.amount) }}</strong>
+              </td>
+              <td>{{ expense.vendor or '未指定' }}</td>
+              <td>
+                {% if expense.payment_method %}
+                <span class="badge bg-success">{{ expense.payment_method }}</span>
+                {% else %}
+                <span class="badge bg-secondary">未指定</span>
+                {% endif %}
+              </td>
+              <td>
+                <small class="text-muted">{{ expense.created_at.strftime('%m-%d %H:%M') if expense.created_at }}</small>
+              </td>
+              <td>
+                <a href="{{ url_for('recurring_bills.view_expense', expense_id=expense.id) }}" class="btn btn-sm btn-outline-info" title="查看详情">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{{ url_for('recurring_bills.edit_expense', expense_id=expense.id) }}" class="btn btn-sm btn-outline-warning" title="编辑">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDelete({{ expense.id }}, '{{ expense.expense_name }}', {{ expense.amount }})" title="删除">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页 -->
+      {% if pagination.pages > 1 %}
+      <nav aria-label="页面导航">
+        <ul class="pagination justify-content-center mt-4">
+          {% if pagination.has_prev %}
+          <li class="page-item">
+            <a class="page-link" href="{{ url_for('recurring_bills.list_expenses', page=pagination.prev_num, 
+                                              type=current_type, date_from=date_from, date_to=date_to) }}">上一页</a>
+          </li>
+          {% endif %}
+          
+          {% for page_num in pagination.iter_pages() %}
+            {% if page_num %}
+              {% if page_num != pagination.page %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('recurring_bills.list_expenses', page=page_num, 
+                                                  type=current_type, date_from=date_from, date_to=date_to) }}">{{ page_num }}</a>
+              </li>
+              {% else %}
+              <li class="page-item active">
+                <span class="page-link">{{ page_num }}</span>
+              </li>
+              {% endif %}
+            {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">…</span>
+            </li>
+            {% endif %}
+          {% endfor %}
+          
+          {% if pagination.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="{{ url_for('recurring_bills.list_expenses', page=pagination.next_num, 
+                                              type=current_type, date_from=date_from, date_to=date_to) }}">下一页</a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+      {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-inbox display-1 text-muted"></i>
+        <h4 class="mt-3 text-muted">暂无支出记录</h4>
+        <p class="text-muted">还没有任何固定支出记录。</p>
+        <a href="{{ url_for('recurring_bills.add_expense') }}" class="btn btn-success">
+          <i class="bi bi-plus-circle"></i> 录入固定支出
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">
+          <i class="bi bi-exclamation-triangle text-warning me-2"></i>确认删除
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>您确定要删除以下支出记录吗？</p>
+        <div class="alert alert-light">
+          <strong>支出名称：</strong><span id="deleteExpenseName"></span><br>
+          <strong>金额：</strong>¥<span id="deleteExpenseAmount"></span>
+        </div>
+        <p class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>删除后无法恢复，请谨慎操作！</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="deleteForm" method="POST" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash"></i> 确认删除
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete(expenseId, expenseName, expenseAmount) {
+    // 设置删除表单的action
+    document.getElementById('deleteForm').action = '{{ url_for("recurring_bills.delete_expense", expense_id=0) }}'.replace('0', expenseId);
+    
+    // 设置显示信息
+    document.getElementById('deleteExpenseName').textContent = expenseName;
+    document.getElementById('deleteExpenseAmount').textContent = expenseAmount.toFixed(2);
+    
+    // 显示模态框
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 添加表格行点击效果
+    const tableRows = document.querySelectorAll('tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.backgroundColor = '#f8f9fa';
+        });
+        row.addEventListener('mouseleave', function() {
+            this.style.backgroundColor = '';
+        });
+    });
+    
+    // 统计卡片动画效果
+    const cards = document.querySelectorAll('.expense-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.boxShadow = '';
+        });
+    });
+});
+</script>
+{% endblock %} 

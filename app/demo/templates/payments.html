@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if tenant %}
+<h2>{{ tenant.name }} 的付款历史</h2>
+{% else %}
+<h2>付款记录列表</h2>
+{% endif %}
+
+<table class="table table-bordered">
+  <thead><tr><th>记录ID</th><th>金额</th><th>日期</th><th>方式</th><th>备注</th></tr></thead>
+  <tbody>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.amount }}</td>
+      <td>{{ p.paid_at }}</td>
+      <td>{{ p.method }}</td>
+      <td>{{ p.note }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if tenant %}
+<a class="btn btn-secondary" href="{{ url_for('tenant.tenant_detail', tenant_id=tenant.id) }}">返回详情</a>
+{% else %}
+<a class="btn btn-secondary" href="{{ url_for('tenant.index') }}">返回首页</a>
+{% endif %}
+{% endblock %}

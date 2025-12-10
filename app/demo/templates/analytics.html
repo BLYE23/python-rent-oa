@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block page_title %}财务分析{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-bar-chart text-primary me-2"></i>财务分析</h2>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+        <li class="breadcrumb-item active">财务分析</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="row mb-4">
+    <div class="col-md-4">
+      <div class="card bg-primary text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">本月总收入</h6>
+              <h4>${{ "%.2f"|format(stats.month_income) }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-cash-coin" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">本月支出</h6>
+              <h4>${{ "%.2f"|format(stats.month_expense) }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-credit-card" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card bg-danger text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">固定支出（水电费，网络费等）</h6>
+              <h4>${{ "%.2f"|format(stats.monthly_expenses) }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-lightning-charge" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表区域 -->
+  <div class="row mb-4">
+    <!-- 收入趋势图表 -->
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">月度收入趋势</h6>
+          <div class="btn-group btn-group-sm" role="group">
+            <a href="?months=6&year={{ selected_year }}" class="btn {{ 'btn-primary' if trend_months == 6 else 'btn-outline-primary' }}">
+              6个月
+            </a>
+            <a href="?months=12&year={{ selected_year }}" class="btn {{ 'btn-primary' if trend_months == 12 else 'btn-outline-primary' }}">
+              12个月
+            </a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if income_trend_chart %}
+          <img src="data:image/png;base64,{{ income_trend_chart }}" class="img-fluid" alt="收入趋势图表">
+          {% else %}
+          <div class="text-center py-5">
+            <i class="bi bi-graph-up display-1 text-muted"></i>
+            <h5 class="mt-3 text-muted">暂无收入数据</h5>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 收入统计表格 -->
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0">收入明细 (最近{{ trend_months }}个月)</h6>
+        </div>
+        <div class="card-body">
+          {% if months_data %}
+          <div class="table-responsive">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>月份</th>
+                  <th class="text-end">收入 ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for month in months_data %}
+                <tr>
+                  <td>{{ month.name }}</td>
+                  <td class="text-end">${{ "%.2f"|format(month.amount) }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="table-light fw-bold">
+                  <td>平均</td>
+                  <td class="text-end">${{ "%.2f"|format((months_data|sum(attribute='amount')) / months_data|length) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-3">
+            <span class="text-muted">暂无数据</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 固定支出分析区域 -->
+  <div class="row mb-4">
+    <!-- 固定支出趋势图表 -->
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">固定支出月度趋势</h6>
+          <div class="btn-group btn-group-sm" role="group">
+            <a href="?months=6&year={{ selected_year }}" class="btn {{ 'btn-danger' if trend_months == 6 else 'btn-outline-danger' }}">
+              6个月
+            </a>
+            <a href="?months=12&year={{ selected_year }}" class="btn {{ 'btn-danger' if trend_months == 12 else 'btn-outline-danger' }}">
+              12个月
+            </a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if fixed_expense_trend_chart %}
+          <img src="data:image/png;base64,{{ fixed_expense_trend_chart }}" class="img-fluid" alt="固定支出趋势图表">
+          {% else %}
+          <div class="text-center py-5">
+            <i class="bi bi-graph-down display-1 text-muted"></i>
+            <h5 class="mt-3 text-muted">暂无固定支出数据</h5>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 支出明细及支出类型构成表格 -->
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0">支出明细及支出类型构成 (最近{{ trend_months }}个月)</h6>
+        </div>
+        <div class="card-body">
+          {% if fixed_expense_detail_data %}
+          <div class="table-responsive">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>月份</th>
+                  <th class="text-end">水电费</th>
+                  <th class="text-end">网络费</th>
+                  <th class="text-end">物业费</th>
+                  <th class="text-end">维护费</th>
+                  <th class="text-end">保险费</th>
+                  <th class="text-end">其他</th>
+                  <th class="text-end">月度总计</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for month in fixed_expense_detail_data %}
+                <tr class="{{ 'table-danger fw-bold' if month.name == '总计' else '' }}">
+                  <td>{{ month.name }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.utilities) }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.internet) }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.property) }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.maintenance) }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.insurance) }}</td>
+                  <td class="text-end">${{ "%.0f"|format(month.other) }}</td>
+                  <td class="text-end fw-bold">${{ "%.0f"|format(month.total) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-3">
+            <span class="text-muted">暂无数据</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

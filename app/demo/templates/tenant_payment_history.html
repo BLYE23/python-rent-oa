@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block page_title %}租客付款历史 - {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4>
+    <a href="{{ url_for('tenant.tenant_detail', tenant_id=tenant.id) }}" class="text-decoration-none">
+      <i class="bi bi-arrow-left me-2"></i>{{ tenant.name }}
+    </a> 的付款历史
+  </h4>
+  <div>
+    <a href="{{ url_for('reports.export_payments_excel', start_date=start_date, end_date=today) }}" class="btn btn-outline-success btn-sm">
+      <i class="bi bi-file-earmark-excel"></i> 导出Excel
+    </a>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-9">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">付款历史图表</h5>
+        <form method="get" class="d-flex align-items-center">
+          <label for="months-select" class="form-label me-2 mb-0">时间范围:</label>
+          <select id="months-select" name="months" class="form-select form-select-sm" style="width: 100px;" onchange="this.form.submit()">
+            <option value="3" {% if months == 3 %}selected{% endif %}>近3个月</option>
+            <option value="6" {% if months == 6 %}selected{% endif %}>近6个月</option>
+            <option value="12" {% if months == 12 or not months %}selected{% endif %}>近12个月</option>
+            <option value="24" {% if months == 24 %}selected{% endif %}>近24个月</option>
+          </select>
+        </form>
+      </div>
+      <div class="card-body">
+        <img src="data:image/png;base64,{{ payment_chart }}" class="img-fluid" alt="付款历史图表">
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <h5 class="card-title mb-0">付款统计</h5>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <small class="text-muted">总付款金额</small>
+          <h4>${{ total_paid|round(2) }}</h4>
+        </div>
+        
+        <div class="mb-3">
+          <small class="text-muted">平均付款金额</small>
+          <h4>${{ avg_payment|round(2) }}</h4>
+        </div>
+        
+        <div class="mb-3">
+          <small class="text-muted">付款次数</small>
+          <h4>{{ payments|length }}</h4>
+        </div>
+        
+        <div class="mb-3">
+          <small class="text-muted">区域号</small>
+          <h4>{{ tenant.room_number }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h5 class="card-title mb-0">付款记录</h5>
+      </div>
+      <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>金额</th>
+                <th>付款日期</th>
+                <th>付款方式</th>
+                <th>备注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for payment in payments %}
+              <tr>
+                <td>{{ payment.id }}</td>
+                <td>${{ payment.amount|round(2) }}</td>
+                <td>{{ payment.paid_at.strftime('%Y-%m-%d') if payment.paid_at else '未记录' }}</td>
+                <td>{{ payment.method or '-' }}</td>
+                <td>{{ payment.note or '-' }}</td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <a href="{{ url_for('payment.generate_receipt', payment_id=payment.id) }}" class="btn btn-outline-primary">
+                      <i class="bi bi-file-earmark-pdf"></i> 收据
+                    </a>
+                    <a href="{{ url_for('payment.edit_payment', payment_id=payment.id) }}" class="btn btn-outline-secondary">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i> 该租客在选定的时间范围内没有付款记录。
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h5 class="card-title mb-0">月度付款统计</h5>
+      </div>
+      <div class="card-body">
+        {% if monthly_stats %}
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>年月</th>
+                <th class="text-end">次数</th>
+                <th class="text-end">金额 (¥)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for stat in monthly_stats %}
+              <tr>
+                <td>{{ stat.year|int }}-{{ '%02d'|format(stat.month|int) }}</td>
+                <td class="text-end">{{ stat.count }}</td>
+                <td class="text-end">${{ stat.amount|round(2) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i> 该租客在选定的时间范围内没有付款记录。
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h5 class="card-title mb-0">租客信息</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">姓名</small>
+            <p class="mb-0">{{ tenant.name }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">区域号</small>
+            <p class="mb-0">{{ tenant.room_number }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">电话</small>
+            <p class="mb-0">{{ tenant.phone or '未设置' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">邮箱</small>
+            <p class="mb-0">{{ tenant.email or '未设置' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">入住日期</small>
+            <p class="mb-0">{{ tenant.move_in_date.strftime('%Y-%m-%d') if tenant.move_in_date else '未记录' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <small class="text-muted">合同到期日</small>
+            <p class="mb-0">{{ tenant.contract_end_date.strftime('%Y-%m-%d') if tenant.contract_end_date else '未记录' }}</p>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between mt-2">
+          <a href="{{ url_for('tenant.tenant_detail', tenant_id=tenant.id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+          <a href="{{ url_for('tenant.view_contract', tenant_id=tenant.id) }}" class="btn btn-sm btn-outline-secondary">查看合同</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

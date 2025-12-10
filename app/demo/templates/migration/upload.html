@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}文件上传 - 数据迁移{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-upload"></i> 文件上传
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="file_type">文件类型</label>
+                                    <select class="form-control" id="file_type" name="file_type" required>
+                                        <option value="">请选择文件类型</option>
+                                        <option value="customers">租客数据 (Customers.xls)</option>
+                                        <option value="sales">交易数据 (sales.xls)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="file">选择文件</label>
+                                    <div class="input-group">
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="file" name="file" accept=".xls,.xlsx" required>
+                                            <label class="custom-file-label" for="file">选择文件</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <button type="button" class="btn btn-info" id="previewBtn" disabled>
+                                        <i class="fas fa-eye"></i> 预览文件
+                                    </button>
+                                    <button type="button" class="btn btn-warning" id="validateBtn" disabled>
+                                        <i class="fas fa-check"></i> 验证文件
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="uploadBtn" disabled>
+                                        <i class="fas fa-upload"></i> 开始迁移
+                                    </button>
+                                    <a href="{{ url_for('migration.index') }}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left"></i> 返回
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- 文件预览区域 -->
+                    <div id="previewArea" style="display: none;">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">文件预览</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="previewContent"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 验证结果区域 -->
+                    <div id="validationArea" style="display: none;">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">验证结果</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="validationContent"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 文件格式说明 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">文件格式说明</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>租客数据文件 (Customers.xls)</h5>
+                        <p>必须包含以下列：</p>
+                        <ul>
+                            <li><strong>Name</strong> - 租客姓名</li>
+                            <li><strong>Company name</strong> - 公司名称 (可选)</li>
+                            <li><strong>Phone</strong> - 电话号码</li>
+                            <li><strong>Email</strong> - 电子邮箱</li>
+                            <li><strong>Street Address</strong> - 地址</li>
+                            <li><strong>City</strong> - 城市</li>
+                            <li><strong>State</strong> - 州/省</li>
+                            <li><strong>Country</strong> - 国家</li>
+                            <li><strong>Zip</strong> - 邮编</li>
+                            <li><strong>Open balance</strong> - 未付余额</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>交易数据文件 (sales.xls)</h5>
+                        <p>必须包含以下列：</p>
+                        <ul>
+                            <li><strong>Date</strong> - 交易日期</li>
+                            <li><strong>Customer</strong> - 客户名称</li>
+                            <li><strong>Description</strong> - 交易描述</li>
+                            <li><strong>Amount</strong> - 金额 (正数为收入，负数为支出)</li>
+                            <li><strong>Type</strong> - 交易类型</li>
+                            <li><strong>Status</strong> - 支付状态</li>
+                            <li><strong>Notes</strong> - 备注信息</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    let selectedFile = null;
+    let selectedFileType = null;
+    
+    // 文件选择处理
+    $('#file').on('change', function() {
+        const file = this.files[0];
+        if (file) {
+            selectedFile = file;
+            $('.custom-file-label').text(file.name);
+            updateButtonStates();
+        } else {
+            selectedFile = null;
+            $('.custom-file-label').text('选择文件');
+            updateButtonStates();
+        }
+    });
+    
+    // 文件类型选择处理
+    $('#file_type').on('change', function() {
+        selectedFileType = $(this).val();
+        updateButtonStates();
+    });
+    
+    // 更新按钮状态
+    function updateButtonStates() {
+        const hasFile = selectedFile !== null;
+        const hasType = selectedFileType !== null && selectedFileType !== '';
+        
+        $('#previewBtn').prop('disabled', !hasFile || !hasType);
+        $('#validateBtn').prop('disabled', !hasFile || !hasType);
+        $('#uploadBtn').prop('disabled', !hasFile || !hasType);
+    }
+    
+    // 预览文件
+    $('#previewBtn').on('click', function() {
+        if (!selectedFile || !selectedFileType) return;
+        
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('file_type', selectedFileType);
+        formData.append('csrf_token', $('input[name="csrf_token"]').val());
+        
+        $.ajax({
+            url: '/migration/api/preview',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    showPreview(response);
+                } else {
+                    showError('预览失败: ' + response.error);
+                }
+            },
+            error: function() {
+                showError('预览请求失败');
+            }
+        });
+    });
+    
+    // 验证文件
+    $('#validateBtn').on('click', function() {
+        if (!selectedFile || !selectedFileType) return;
+        
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('file_type', selectedFileType);
+        formData.append('csrf_token', $('input[name="csrf_token"]').val());
+        
+        $.ajax({
+            url: '/migration/api/validate',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    showValidation('验证通过: ' + response.message);
+                } else {
+                    showValidation('验证失败: ' + response.error, 'danger');
+                }
+            },
+            error: function() {
+                showValidation('验证请求失败', 'danger');
+            }
+        });
+    });
+    
+    // 开始迁移
+    $('#uploadBtn').on('click', function() {
+        if (!selectedFile || !selectedFileType) return;
+        
+        if (!confirm('确定要开始数据迁移吗？此操作将把文件中的数据导入到系统中。')) {
+            return;
+        }
+        
+        // 显示加载状态
+        $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> 迁移中...');
+        
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('file_type', selectedFileType);
+        formData.append('csrf_token', $('input[name="csrf_token"]').val());
+        
+        $.ajax({
+            url: '{{ url_for("migration.upload") }}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    alert('数据迁移成功！');
+                    window.location.href = '{{ url_for("migration.index") }}';
+                } else {
+                    alert('迁移失败: ' + response.error);
+                }
+            },
+            error: function() {
+                alert('迁移请求失败');
+            },
+            complete: function() {
+                // 恢复按钮状态
+                $('#uploadBtn').prop('disabled', false).html('<i class="fas fa-upload"></i> 开始迁移');
+            }
+        });
+    });
+    
+    // 显示预览
+    function showPreview(data) {
+        let html = '<div class="alert alert-info">';
+        html += '<strong>文件信息:</strong> 共 ' + data.total_records + ' 条记录，显示前 ' + data.preview_data.length + ' 条';
+        html += '</div>';
+        
+        if (data.preview_data.length > 0) {
+            html += '<div class="table-responsive">';
+            html += '<table class="table table-bordered table-sm">';
+            
+            // 表头
+            html += '<thead><tr>';
+            Object.keys(data.preview_data[0]).forEach(key => {
+                html += '<th>' + key + '</th>';
+            });
+            html += '</tr></thead>';
+            
+            // 数据行
+            html += '<tbody>';
+            data.preview_data.forEach(row => {
+                html += '<tr>';
+                Object.values(row).forEach(value => {
+                    html += '<td>' + (value || '') + '</td>';
+                });
+                html += '</tr>';
+            });
+            html += '</tbody>';
+            
+            html += '</table>';
+            html += '</div>';
+        }
+        
+        $('#previewContent').html(html);
+        $('#previewArea').show();
+    }
+    
+    // 显示验证结果
+    function showValidation(message, type = 'success') {
+        const html = '<div class="alert alert-' + type + '">' + message + '</div>';
+        $('#validationContent').html(html);
+        $('#validationArea').show();
+    }
+    
+    // 显示错误
+    function showError(message) {
+        const html = '<div class="alert alert-danger">' + message + '</div>';
+        $('#previewContent').html(html);
+        $('#previewArea').show();
+    }
+});
+</script>
+{% endblock %}

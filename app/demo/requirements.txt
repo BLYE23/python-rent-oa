@@ -1,0 +1,31 @@
+# 核心依赖包
+Flask==2.2.3
+Flask-SQLAlchemy==2.5.1
+Flask-Migrate==3.1.0
+Flask-Login==0.6.2
+Flask-WTF==1.1.1
+Werkzeug==2.2.3
+SQLAlchemy==1.4.46
+Jinja2>=3.0.0
+
+# 数据分析和可视化相关库 - 使用最新版本而非固定版本
+# 如果安装失败，可以稍后手动安装这些包
+numpy
+pandas
+matplotlib
+
+# Excel文件生成相关库
+openpyxl
+xlsxwriter
+xlrd
+
+# PDF文档生成相关库
+reportlab
+
+# 其他实用工具
+Pillow
+python-dateutil
+gunicorn
+
+# 注意: 如果安装过程中遇到编译错误，可以尝试安装预编译的二进制包:
+# pip install --only-binary=:all: numpy pandas matplotlib

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}数据迁移{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-upload"></i> 数据迁移
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-info">
+                                    <i class="fas fa-users"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">租客数据迁移</span>
+                                    <span class="info-box-number">Customers.xls</span>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-info" style="width: 100%"></div>
+                                    </div>
+                                    <span class="progress-description">
+                                        上传Customers.xls文件导入租客信息
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-success">
+                                    <i class="fas fa-chart-line"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">交易数据迁移</span>
+                                    <span class="info-box-number">sales.xls</span>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" style="width: 100%"></div>
+                                    </div>
+                                    <span class="progress-description">
+                                        上传sales.xls文件导入交易记录
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">操作</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <a href="{{ url_for('migration.upload') }}" class="btn btn-primary btn-lg btn-block">
+                                                <i class="fas fa-upload"></i> 上传文件
+                                            </a>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <a href="{{ url_for('migration.history') }}" class="btn btn-info btn-lg btn-block">
+                                                <i class="fas fa-history"></i> 查看历史
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if migration_history %}
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">最近迁移记录</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>文件名</th>
+                                                    <th>类型</th>
+                                                    <th>状态</th>
+                                                    <th>总记录数</th>
+                                                    <th>成功</th>
+                                                    <th>失败</th>
+                                                    <th>创建时间</th>
+                                                    <th>操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for migration in migration_history[:5] %}
+                                                <tr>
+                                                    <td>{{ migration.filename }}</td>
+                                                    <td>
+                                                        {% if migration.file_type == 'customers' %}
+                                                            <span class="badge badge-info">租客数据</span>
+                                                        {% else %}
+                                                            <span class="badge badge-success">交易数据</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if migration.status == 'success' %}
+                                                            <span class="badge badge-success">成功</span>
+                                                        {% elif migration.status == 'partial' %}
+                                                            <span class="badge badge-warning">部分成功</span>
+                                                        {% elif migration.status == 'failed' %}
+                                                            <span class="badge badge-danger">失败</span>
+                                                        {% else %}
+                                                            <span class="badge badge-secondary">待处理</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>{{ migration.total_records }}</td>
+                                                    <td class="text-success">{{ migration.success_records }}</td>
+                                                    <td class="text-danger">{{ migration.failed_records }}</td>
+                                                    <td>{{ migration.created_at }}</td>
+                                                    <td>
+                                                        <a href="{{ url_for('migration.details', migration_id=migration.id) }}" 
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-eye"></i> 详情
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

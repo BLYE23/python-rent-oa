@@ -1,0 +1,349 @@
+{% extends 'base.html' %}
+
+{% block page_title %}维修管理{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题和操作栏 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-tools text-info me-2"></i>维修管理</h2>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+        <li class="breadcrumb-item active">维修管理</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="row mb-4">
+        <div class="col-md-6">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">待处理</h6>
+              <h4>{{ status_stats.pending or 0 }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-exclamation-triangle" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">已完成</h6>
+              <h4>{{ status_stats.completed or 0 }}</h4>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-check-circle-fill" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 筛选和搜索 -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-3">
+        <div class="col-md-3">
+          <label for="status" class="form-label">状态</label>
+          <select class="form-select" name="status" id="status">
+            <option value="">全部状态</option>
+            <option value="待处理" {{ 'selected' if request.args.get('status') == '待处理' }}>待处理</option>
+            <option value="进行中" {{ 'selected' if request.args.get('status') == '进行中' }}>进行中</option>
+            <option value="已完成" {{ 'selected' if request.args.get('status') == '已完成' }}>已完成</option>
+            <option value="已取消" {{ 'selected' if request.args.get('status') == '已取消' }}>已取消</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="priority" class="form-label">优先级</label>
+          <select class="form-select" name="priority" id="priority">
+            <option value="">全部优先级</option>
+            <option value="紧急" {{ 'selected' if request.args.get('priority') == '紧急' }}>紧急</option>
+            <option value="高" {{ 'selected' if request.args.get('priority') == '高' }}>高</option>
+            <option value="中" {{ 'selected' if request.args.get('priority') == '中' }}>中</option>
+            <option value="低" {{ 'selected' if request.args.get('priority') == '低' }}>低</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="date_from" class="form-label">开始日期</label>
+          <input type="date" class="form-control" name="date_from" id="date_from" 
+                 value="{{ date_from }}">
+        </div>
+        <div class="col-md-2">
+          <label for="date_to" class="form-label">结束日期</label>
+          <input type="date" class="form-control" name="date_to" id="date_to" 
+                 value="{{ date_to or default_date_to }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">&nbsp;</label>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-search"></i> 筛选
+            </button>
+            <a href="{{ url_for('maintenance.list_orders') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-clockwise"></i> 重置
+            </a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 快捷操作按钮 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-0">维修工单列表</h5>
+      <small class="text-muted">共 {{ pagination.total }} 条工单</small>
+    </div>
+    <div class="btn-group" role="group">
+      <a href="{{ url_for('maintenance.create_order') }}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> 创建维修工单
+      </a>
+      <a href="{{ url_for('maintenance.monthly_report') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-file-text"></i> 月度报表
+      </a>
+    </div>
+  </div>
+
+  <!-- 维修工单表格 -->
+  <div class="card shadow-sm">
+    <div class="card-body">
+      {% if orders %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead class="table-light">
+            <tr>
+              <th>工单编号</th>
+              <th>问题描述</th>
+              <th>区域/位置</th>
+              <th>优先级</th>
+              <th>状态</th>
+
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td>
+                <strong class="text-primary">{{ order.order_number or order.id }}</strong>
+                {% if order.tenant %}
+                <br><small class="text-muted">租客：{{ order.tenant.name }}</small>
+                {% endif %}
+              </td>
+              <td>
+                <div class="text-truncate" style="max-width: 200px;" title="{{ order.description or '' }}">
+                  <strong>{{ order.description or '无描述' }}</strong>
+                </div>
+              </td>
+              <td>
+                {% if order.room %}
+                <strong>{{ order.room.room_number or '区域' + order.room.id|string }}</strong>
+                {% if order.location %}
+                <br><small class="text-muted">{{ order.location }}</small>
+                {% endif %}
+                {% else %}
+                <span class="text-muted">{{ order.location or '未指定' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if order.priority == '紧急' %}
+                <span class="badge bg-danger">{{ order.priority }}</span>
+                {% elif order.priority == '高' %}
+                <span class="badge bg-warning">{{ order.priority }}</span>
+                {% elif order.priority == '中' %}
+                <span class="badge bg-info">{{ order.priority }}</span>
+                {% elif order.priority == '低' %}
+                <span class="badge bg-secondary">{{ order.priority }}</span>
+                {% else %}
+                <span class="badge bg-light text-dark">{{ order.priority or '未设置' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% set status_display = order.get_status_display() %}
+                {% if status_display == '已完成' %}
+                <span class="badge bg-success">{{ status_display }}</span>
+                {% elif status_display == '进行中' %}
+                <span class="badge bg-info">{{ status_display }}</span>
+                {% elif status_display == '待处理' %}
+                <span class="badge bg-warning">{{ status_display }}</span>
+                {% elif status_display == '已取消' %}
+                <span class="badge bg-secondary">{{ status_display }}</span>
+                {% else %}
+                <span class="badge bg-light text-dark">{{ status_display }}</span>
+                {% endif %}
+              </td>
+
+              <td>
+                <small class="text-muted">
+                  {{ order.created_at.strftime('%m-%d %H:%M') if order.created_at }}
+                  {% if order.scheduled_date %}
+                  <br>预计：{{ order.scheduled_date.strftime('%m-%d') }}
+                  {% endif %}
+                </small>
+              </td>
+              <td>
+                <div class="btn-group btn-group-sm" role="group">
+                  <a href="{{ url_for('maintenance.view_order', order_id=order.id) }}" class="btn btn-outline-info" title="查看详情">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{{ url_for('maintenance.edit_order', order_id=order.id) }}" class="btn btn-outline-primary" title="编辑">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% if order.status == 'pending' %}
+                  <button type="button" class="btn btn-outline-success" onclick="updateStatus({{ order.id }}, '已完成')" title="标记完成">
+                    <i class="bi bi-check-circle"></i>
+                  </button>
+                  {% endif %}
+                  <button type="button" class="btn btn-outline-danger" onclick="deleteOrder({{ order.id }})" title="删除">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页 -->
+      {% if pagination.pages > 1 %}
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div>
+          <small class="text-muted">
+            显示第 {{ (pagination.page - 1) * pagination.per_page + 1 }} - 
+            {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条，
+            共 {{ pagination.total }} 条工单
+          </small>
+        </div>
+        <nav>
+          <ul class="pagination pagination-sm mb-0">
+            {% if pagination.prev_num %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('maintenance.list_orders', page=pagination.prev_num, **request.args) }}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %}
+            
+            {% for page_num in pagination.iter_pages() %}
+            {% if page_num %}
+            {% if page_num != pagination.page %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('maintenance.list_orders', page=page_num, **request.args) }}">{{ page_num }}</a>
+            </li>
+            {% else %}
+            <li class="page-item active">
+              <span class="page-link">{{ page_num }}</span>
+            </li>
+            {% endif %}
+            {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">…</span>
+            </li>
+            {% endif %}
+            {% endfor %}
+            
+            {% if pagination.next_num %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('maintenance.list_orders', page=pagination.next_num, **request.args) }}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <!-- 空状态 -->
+      <div class="text-center py-5">
+        <i class="bi bi-tools display-1 text-muted"></i>
+        <h4 class="mt-3 text-muted">暂无维修工单</h4>
+        <p class="text-muted">还没有任何维修工单，点击上方按钮开始创建。</p>
+        <a href="{{ url_for('maintenance.create_order') }}" class="btn btn-success">
+          <i class="bi bi-plus-circle"></i> 创建首个工单
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">确认删除</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        确定要删除这个维修工单吗？删除后无法恢复。
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="deleteForm" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="_method" value="DELETE">
+          <button type="submit" class="btn btn-danger">确认删除</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 状态更新确认模态框 -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">确认状态更新</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        确定要更新工单状态吗？
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="statusForm" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_status">
+          <input type="hidden" name="new_status" id="newStatus">
+          <button type="submit" class="btn btn-primary">确认更新</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function deleteOrder(orderId) {
+  const deleteForm = document.getElementById('deleteForm');
+  deleteForm.action = `/maintenance/${orderId}/delete`;
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function updateStatus(orderId, newStatus) {
+  const statusForm = document.getElementById('statusForm');
+  const newStatusInput = document.getElementById('newStatus');
+  statusForm.action = `/maintenance/${orderId}/update-status`;
+  newStatusInput.value = newStatus;
+  new bootstrap.Modal(document.getElementById('statusModal')).show();
+}
+
+
+</script>
+{% endblock %} 

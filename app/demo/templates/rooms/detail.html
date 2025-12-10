@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}区域详情 - {{ room.room_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">区域详情</h4>
+      <p class="text-muted mb-0">查看区域详细信息</p>
+    </div>
+    <div>
+      <a href="{{ url_for('rooms.list_rooms') }}" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+      <a href="{{ url_for('rooms.edit_room', room_id=room.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> 编辑
+      </a>
+    </div>
+  </div>
+
+  <!-- 区域基本信息 -->
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">基本信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">区域号:</td>
+                  <td class="fw-bold">{{ room.room_number }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">划分区域:</td>
+                  <td>{{ room.room_type or '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">面积:</td>
+                  <td>{{ room.area or '未设置' }}{% if room.area %}㎡{% endif %}</td>
+                </tr>
+              </table>
+            </div>
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">标准租金:</td>
+                  <td class="fw-bold text-success">
+                    {% if room.standard_rent %}
+                      ¥{{ "%.0f"|format(room.standard_rent) }}/月
+                    {% else %}
+                      未设置
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-muted">租赁状态:</td>
+                  <td>
+                    <span class="badge {% if room.rental_status == '已出租' %}bg-success{% elif room.rental_status == '可出租' %}bg-secondary{% else %}bg-warning{% endif %}">
+                      {{ room.rental_status }}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-muted">创建时间:</td>
+                  <td>{{ room.created_at.strftime('%Y-%m-%d %H:%M') if room.created_at else '未知' }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+          
+          {% if room.description %}
+          <div class="mt-3">
+            <h6 class="text-muted">区域描述</h6>
+            <p class="mb-0">{{ room.description }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 照片和视频展示 -->
+      {% if photos_info %}
+      <div class="card mt-4">
+        <div class="card-header">
+          <h5 class="mb-0">区域照片和视频</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            {% for file_info in photos_info %}
+            <div class="col-md-4 col-lg-3 mb-3">
+              <div class="card h-100">
+                {% if file_info.type == 'image' %}
+                <img src="{{ url_for('static', filename=file_info.path) }}" 
+                     class="card-img-top" 
+                     style="height: 200px; object-fit: cover;"
+                     alt="{{ file_info.name }}"
+                     data-bs-toggle="modal" 
+                     data-bs-target="#imageModal"
+                     data-image-src="{{ url_for('static', filename=file_info.path) }}"
+                     data-image-title="{{ file_info.name }}">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                     style="height: 200px;">
+                  <i class="bi bi-camera-video text-muted" style="font-size: 3rem;"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                  <h6 class="card-title text-truncate" title="{{ file_info.name }}">
+                    {{ file_info.name }}
+                  </h6>
+                  <p class="card-text small text-muted">
+                    <i class="bi bi-{% if file_info.type == 'image' %}image{% else %}camera-video{% endif %}"></i>
+                    {{ file_info.size_formatted }}
+                  </p>
+                  <div class="btn-group btn-group-sm w-100" role="group">
+                    {% if file_info.type == 'image' %}
+                    <button type="button" class="btn btn-outline-primary btn-sm" 
+                            onclick="viewImage('{{ url_for('static', filename=file_info.path) }}', '{{ file_info.name }}')">
+                      <i class="bi bi-eye"></i> 查看
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-outline-primary btn-sm" 
+                            onclick="viewVideo('{{ url_for('static', filename=file_info.path) }}', '{{ file_info.name }}')">
+                      <i class="bi bi-play"></i> 播放
+                    </button>
+                    {% endif %}
+                    <a href="{{ url_for('rooms.download_file', file_path=file_info.path) }}" 
+                       class="btn btn-outline-success btn-sm">
+                      <i class="bi bi-download"></i> 下载
+                    </a>
+                    <button type="button" class="btn btn-outline-danger btn-sm" 
+                            onclick="deleteFile('{{ file_info.path }}', '{{ file_info.name }}')">
+                      <i class="bi bi-trash"></i> 删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+      <!-- 当前租客信息 -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h5 class="mb-0">当前租客</h5>
+        </div>
+        <div class="card-body">
+          {% if current_tenant %}
+            <div class="text-center">
+              <i class="bi bi-person-circle text-primary" style="font-size: 3rem;"></i>
+              <h6 class="mt-2 mb-1">{{ current_tenant.name }}</h6>
+              <p class="text-muted mb-2">{{ current_tenant.phone or '无电话' }}</p>
+              <div class="row text-center">
+                <div class="col-6">
+                  <small class="text-muted">入住日期</small>
+                  <div class="fw-bold">{{ current_tenant.move_in_date.strftime('%Y-%m-%d') if current_tenant.move_in_date else '未知' }}</div>
+                </div>
+                <div class="col-6">
+                  <small class="text-muted">合同到期</small>
+                  <div class="fw-bold">{{ current_tenant.contract_end_date.strftime('%Y-%m-%d') if current_tenant.contract_end_date else '未知' }}</div>
+                </div>
+              </div>
+              <div class="mt-2">
+                <a href="{{ url_for('tenant.tenant_detail', tenant_id=current_tenant.id) }}" class="btn btn-sm btn-outline-primary">
+                  查看详情
+                </a>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-center text-muted">
+              <i class="bi bi-person-x" style="font-size: 3rem;"></i>
+              <p class="mt-2 mb-0">暂无租客</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史租客 -->
+  {% if historical_tenants %}
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">历史租客</h5>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>电话</th>
+                  <th>入住日期</th>
+                  <th>搬离日期</th>
+                  <th>月租金</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for tenant in historical_tenants %}
+                <tr>
+                  <td>{{ tenant.name }}</td>
+                  <td>{{ tenant.phone or '-' }}</td>
+                  <td>{{ tenant.move_in_date.strftime('%Y-%m-%d') if tenant.move_in_date else '-' }}</td>
+                  <td>{{ tenant.contract_end_date.strftime('%Y-%m-%d') if tenant.contract_end_date else '-' }}</td>
+                  <td>
+                    {% if tenant.monthly_rent %}
+                      ¥{{ "%.0f"|format(tenant.monthly_rent) }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 维修记录 -->
+  {% if maintenance_history %}
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">最近维修记录</h5>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>工单号</th>
+                  <th>问题描述</th>
+                  <th>优先级</th>
+                  <th>状态</th>
+                  <th>创建时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in maintenance_history %}
+                <tr>
+                  <td>{{ order.id }}</td>
+                  <td>{{ order.description[:50] }}{% if order.description|length > 50 %}...{% endif %}</td>
+                  <td>
+                    <span class="badge {% if order.priority == '紧急' %}bg-danger{% elif order.priority == '高' %}bg-warning{% else %}bg-secondary{% endif %}">
+                      {{ order.priority }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge {% if order.status == '已完成' %}bg-success{% elif order.status == '进行中' %}bg-primary{% else %}bg-secondary{% endif %}">
+                      {{ order.status }}
+                    </span>
+                  </td>
+                  <td>{{ order.created_at.strftime('%Y-%m-%d') if order.created_at else '-' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- 图片查看模态框 -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="imageModalLabel">查看图片</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="modalImage" src="" class="img-fluid" alt="区域图片">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+        <a id="downloadImageBtn" href="" class="btn btn-primary" download>
+          <i class="bi bi-download"></i> 下载
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 视频播放模态框 -->
+<div class="modal fade" id="videoModal" tabindex="-1" aria-labelledby="videoModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="videoModalLabel">播放视频</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <video id="modalVideo" controls class="w-100">
+          <source id="videoSource" src="" type="video/mp4">
+          您的浏览器不支持视频播放。
+        </video>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+        <a id="downloadVideoBtn" href="" class="btn btn-primary" download>
+          <i class="bi bi-download"></i> 下载
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 删除文件确认模态框 -->
+<div class="modal fade" id="deleteFileModal" tabindex="-1" aria-labelledby="deleteFileModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteFileModalLabel">确认删除</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>确定要删除文件 <strong id="deleteFileName"></strong> 吗？此操作无法撤销。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="deleteFileForm" method="POST" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="file_path" id="deleteFilePath">
+          <button type="submit" class="btn btn-danger">确认删除</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 查看图片
+function viewImage(imageSrc, imageTitle) {
+  document.getElementById('modalImage').src = imageSrc;
+  document.getElementById('imageModalLabel').textContent = imageTitle;
+  document.getElementById('downloadImageBtn').href = imageSrc;
+  new bootstrap.Modal(document.getElementById('imageModal')).show();
+}
+
+// 播放视频
+function viewVideo(videoSrc, videoTitle) {
+  document.getElementById('videoSource').src = videoSrc;
+  document.getElementById('modalVideo').load();
+  document.getElementById('videoModalLabel').textContent = videoTitle;
+  document.getElementById('downloadVideoBtn').href = videoSrc;
+  new bootstrap.Modal(document.getElementById('videoModal')).show();
+}
+
+// 删除文件
+function deleteFile(filePath, fileName) {
+  document.getElementById('deleteFileName').textContent = fileName;
+  document.getElementById('deleteFilePath').value = filePath;
+  document.getElementById('deleteFileForm').action = "{{ url_for('rooms.delete_photo', room_id=room.id) }}";
+  new bootstrap.Modal(document.getElementById('deleteFileModal')).show();
+}
+
+// 模态框关闭时重置视频
+document.getElementById('videoModal').addEventListener('hidden.bs.modal', function () {
+  document.getElementById('modalVideo').pause();
+  document.getElementById('modalVideo').currentTime = 0;
+});
+</script>
+{% endblock %} 

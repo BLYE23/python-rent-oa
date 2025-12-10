@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title mb-0">{{ form_title }}</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          
+          <!-- 基本信息 -->
+          <div class="mb-4">
+            <h6 class="fw-bold mb-3 pb-2 border-bottom">基本信息</h6>
+            
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label for="first_name" class="form-label">名 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="first_name" name="first_name" 
+                       value="{{ form_data.first_name if form_data else (request.form.get('first_name', tenant.first_name if tenant else '')) }}" required>
+                <div class="invalid-feedback">请输入名</div>
+              </div>
+              
+              <div class="col-md-3">
+                <label for="last_name" class="form-label">姓 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="last_name" name="last_name" 
+                       value="{{ form_data.last_name if form_data else (request.form.get('last_name', tenant.last_name if tenant else '')) }}" required>
+                <div class="invalid-feedback">请输入姓</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="room_number" class="form-label">区域号 <span class="text-danger">*</span></label>
+                <select class="form-select" id="room_number" name="room_number" required onchange="updateRentAmount()">
+                  <option value="">请选择区域</option>
+                  {% for room in available_rooms %}
+                  <option value="{{ room.room_number }}" 
+                          data-rent="{{ room.standard_rent or 0 }}"
+                          {% if (form_data.room_number if form_data else request.form.get('room_number', (tenant.room.room_number if tenant and tenant.room else ''))) == room.room_number %}selected{% endif %}>
+                    {{ room.room_number }} - {{ room.room_type or '未设置类型' }} - ${{ room.standard_rent or 0 }}/月
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">请选择区域</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="phone" class="form-label">联系电话 <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" id="phone" name="phone" 
+                       value="{{ form_data.phone if form_data else (request.form.get('phone', tenant.phone if tenant else '')) }}" required>
+                <div class="invalid-feedback">请输入有效的电话号码</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="email" class="form-label">电子邮箱</label>
+                <input type="email" class="form-control" id="email" name="email" 
+                       value="{{ form_data.email if form_data else (request.form.get('email', tenant.email if tenant else '')) }}">
+                <div class="invalid-feedback">请输入有效的电子邮箱</div>
+              </div>
+              
+              <!-- 信用评分 -->
+              <div class="col-md-6">
+                <label for="credit_score" class="form-label">信用评分</label>
+                <input type="number" min="300" max="850" class="form-control" id="credit_score" name="credit_score" 
+                       value="{{ form_data.credit_score if form_data else (request.form.get('credit_score', tenant.credit_score if tenant and tenant.credit_score else '')) }}">
+                <div class="form-text">美国信用分数范围通常在300-850之间</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 地址信息 -->
+          <div class="mb-4">
+            <h6 class="fw-bold mb-3 pb-2 border-bottom">地址信息</h6>
+            
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label for="street_address" class="form-label">街道地址</label>
+                <input type="text" class="form-control" id="street_address" name="street_address" 
+                       value="{{ form_data.street_address if form_data else (request.form.get('street_address', tenant.street_address if tenant and tenant.street_address else '')) }}">
+              </div>
+              
+              <div class="col-md-4">
+                <label for="city" class="form-label">城市</label>
+                <input type="text" class="form-control" id="city" name="city" 
+                       value="{{ form_data.city if form_data else (request.form.get('city', tenant.city if tenant and tenant.city else '')) }}">
+              </div>
+              
+              <div class="col-md-4">
+                <label for="state" class="form-label">州</label>
+                <select class="form-select" id="state" name="state">
+                  <option value="" {% if not (form_data.state if form_data else request.form.get('state')) and (not tenant or not tenant.state) %}selected{% endif %}>-- 选择州 --</option>
+                  {% set selected_state = form_data.state if form_data else (request.form.get('state', tenant.state if tenant else '')) %}
+                  <option value="AL" {% if selected_state == 'AL' %}selected{% endif %}>Alabama</option>
+                  <option value="AK" {% if selected_state == 'AK' %}selected{% endif %}>Alaska</option>
+                  <option value="AZ" {% if selected_state == 'AZ' %}selected{% endif %}>Arizona</option>
+                  <option value="AR" {% if selected_state == 'AR' %}selected{% endif %}>Arkansas</option>
+                  <option value="CA" {% if selected_state == 'CA' %}selected{% endif %}>California</option>
+                  <option value="CO" {% if selected_state == 'CO' %}selected{% endif %}>Colorado</option>
+                  <option value="CT" {% if selected_state == 'CT' %}selected{% endif %}>Connecticut</option>
+                  <option value="DE" {% if selected_state == 'DE' %}selected{% endif %}>Delaware</option>
+                  <option value="FL" {% if selected_state == 'FL' %}selected{% endif %}>Florida</option>
+                  <option value="GA" {% if selected_state == 'GA' %}selected{% endif %}>Georgia</option>
+                  <option value="HI" {% if selected_state == 'HI' %}selected{% endif %}>Hawaii</option>
+                  <option value="ID" {% if selected_state == 'ID' %}selected{% endif %}>Idaho</option>
+                  <option value="IL" {% if selected_state == 'IL' %}selected{% endif %}>Illinois</option>
+                  <option value="IN" {% if selected_state == 'IN' %}selected{% endif %}>Indiana</option>
+                  <option value="IA" {% if selected_state == 'IA' %}selected{% endif %}>Iowa</option>
+                  <option value="KS" {% if selected_state == 'KS' %}selected{% endif %}>Kansas</option>
+                  <option value="KY" {% if selected_state == 'KY' %}selected{% endif %}>Kentucky</option>
+                  <option value="LA" {% if selected_state == 'LA' %}selected{% endif %}>Louisiana</option>
+                  <option value="ME" {% if selected_state == 'ME' %}selected{% endif %}>Maine</option>
+                  <option value="MD" {% if selected_state == 'MD' %}selected{% endif %}>Maryland</option>
+                  <option value="MA" {% if selected_state == 'MA' %}selected{% endif %}>Massachusetts</option>
+                  <option value="MI" {% if selected_state == 'MI' %}selected{% endif %}>Michigan</option>
+                  <option value="MN" {% if selected_state == 'MN' %}selected{% endif %}>Minnesota</option>
+                  <option value="MS" {% if selected_state == 'MS' %}selected{% endif %}>Mississippi</option>
+                  <option value="MO" {% if selected_state == 'MO' %}selected{% endif %}>Missouri</option>
+                  <option value="MT" {% if selected_state == 'MT' %}selected{% endif %}>Montana</option>
+                  <option value="NE" {% if selected_state == 'NE' %}selected{% endif %}>Nebraska</option>
+                  <option value="NV" {% if selected_state == 'NV' %}selected{% endif %}>Nevada</option>
+                  <option value="NH" {% if selected_state == 'NH' %}selected{% endif %}>New Hampshire</option>
+                  <option value="NJ" {% if selected_state == 'NJ' %}selected{% endif %}>New Jersey</option>
+                  <option value="NM" {% if selected_state == 'NM' %}selected{% endif %}>New Mexico</option>
+                  <option value="NY" {% if selected_state == 'NY' %}selected{% endif %}>New York</option>
+                  <option value="NC" {% if selected_state == 'NC' %}selected{% endif %}>North Carolina</option>
+                  <option value="ND" {% if selected_state == 'ND' %}selected{% endif %}>North Dakota</option>
+                  <option value="OH" {% if selected_state == 'OH' %}selected{% endif %}>Ohio</option>
+                  <option value="OK" {% if selected_state == 'OK' %}selected{% endif %}>Oklahoma</option>
+                  <option value="OR" {% if selected_state == 'OR' %}selected{% endif %}>Oregon</option>
+                  <option value="PA" {% if selected_state == 'PA' %}selected{% endif %}>Pennsylvania</option>
+                  <option value="RI" {% if selected_state == 'RI' %}selected{% endif %}>Rhode Island</option>
+                  <option value="SC" {% if selected_state == 'SC' %}selected{% endif %}>South Carolina</option>
+                  <option value="SD" {% if selected_state == 'SD' %}selected{% endif %}>South Dakota</option>
+                  <option value="TN" {% if selected_state == 'TN' %}selected{% endif %}>Tennessee</option>
+                  <option value="TX" {% if selected_state == 'TX' %}selected{% endif %}>Texas</option>
+                  <option value="UT" {% if selected_state == 'UT' %}selected{% endif %}>Utah</option>
+                  <option value="VT" {% if selected_state == 'VT' %}selected{% endif %}>Vermont</option>
+                  <option value="VA" {% if selected_state == 'VA' %}selected{% endif %}>Virginia</option>
+                  <option value="WA" {% if selected_state == 'WA' %}selected{% endif %}>Washington</option>
+                  <option value="WV" {% if selected_state == 'WV' %}selected{% endif %}>West Virginia</option>
+                  <option value="WI" {% if selected_state == 'WI' %}selected{% endif %}>Wisconsin</option>
+                  <option value="WY" {% if selected_state == 'WY' %}selected{% endif %}>Wyoming</option>
+                  <option value="DC" {% if selected_state == 'DC' %}selected{% endif %}>District of Columbia</option>
+                </select>
+              </div>
+              
+              <div class="col-md-4">
+                <label for="zip_code" class="form-label">邮编</label>
+                <input type="text" class="form-control" id="zip_code" name="zip_code" 
+                       value="{{ form_data.zip_code if form_data else (request.form.get('zip_code', tenant.zip_code if tenant and tenant.zip_code else '')) }}" 
+                       pattern="^\d{5}(-\d{4})?$">
+                <div class="form-text">美国邮编格式: 12345 或 12345-6789</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 租赁信息 -->
+          <div class="mb-4">
+            <h6 class="fw-bold mb-3 pb-2 border-bottom">租赁信息</h6>
+            
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="move_in_date" class="form-label">入住日期 <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="move_in_date" name="move_in_date" 
+                       value="{{ form_data.move_in_date if form_data else (request.form.get('move_in_date', tenant.move_in_date.strftime('%Y-%m-%d') if tenant and tenant.move_in_date else '')) }}" required>
+                <div class="invalid-feedback">请选择入住日期</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="contract_end_date" class="form-label">合同到期日 <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="contract_end_date" name="contract_end_date" 
+                       value="{{ form_data.contract_end_date if form_data else (request.form.get('contract_end_date', tenant.contract_end_date.strftime('%Y-%m-%d') if tenant and tenant.contract_end_date else '')) }}" required>
+                <div class="invalid-feedback">请选择合同到期日</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="rent_amount" class="form-label">月租金 <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" step="0.01" min="0" class="form-control" id="rent_amount" name="rent_amount" 
+                         value="{{ form_data.rent_amount if form_data else (request.form.get('rent_amount', tenant.monthly_rent if tenant and tenant.monthly_rent else '')) }}" required>
+                </div>
+                <div class="invalid-feedback">请输入有效的月租金</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="deposit_amount" class="form-label">押金金额</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" step="0.01" min="0" class="form-control" id="deposit_amount" name="deposit_amount" 
+                         value="{{ form_data.deposit_amount if form_data else (request.form.get('deposit_amount', tenant.deposit_amount if tenant and tenant.deposit_amount else '')) }}">
+                </div>
+                <div class="form-text">押金金额（可选）</div>
+              </div>
+              
+              <div class="col-md-6">
+                <label for="rent_due_day" class="form-label">租金到期日</label>
+                <select class="form-select" id="rent_due_day" name="rent_due_day">
+                  {% set selected_day = form_data.rent_due_day if form_data else (request.form.get('rent_due_day', tenant.rent_due_day if tenant and tenant.rent_due_day else 1)) %}
+                  {% for day in range(1, 32) %}
+                  <option value="{{ day }}" {% if selected_day|int == day %}selected{% endif %}>{{ day }}日</option>
+                  {% endfor %}
+                </select>
+                <div class="form-text">每月几号交租</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 合同文件上传 -->
+          <div class="mb-4">
+            <h6 class="fw-bold mb-3 pb-2 border-bottom">合同文件</h6>
+            
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label for="contract_file" class="form-label">上传合同PDF文件</label>
+                <input type="file" class="form-control" id="contract_file" name="contract_file" accept=".pdf">
+                <div class="form-text">请上传合同PDF文件（可选）</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 表单按钮 -->
+          <div class="d-flex justify-content-between">
+            <a href="{{ cancel_url }}" class="btn btn-secondary">
+              <i class="bi bi-arrow-left"></i> 取消
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-circle"></i> 保存
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+// 页面加载时初始化分租日期状态
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof toggleSubleaseDate === 'function') {
+        toggleSubleaseDate();
+    }
+    
+    // 表单验证
+    const form = document.querySelector('.needs-validation');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    }
+    
+    // 自动填充租金金额
+    updateRentAmount();
+});
+
+// 更新租金金额
+function updateRentAmount() {
+    const roomSelect = document.getElementById('room_number');
+    const rentInput = document.getElementById('rent_amount');
+    
+    if (roomSelect && rentInput) {
+        const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+        if (selectedOption && selectedOption.dataset.rent) {
+            rentInput.value = selectedOption.dataset.rent;
+        }
+    }
+}
+
+// 切换分租日期字段
+function toggleSubleaseDate() {
+    const isSubleaseCheckbox = document.getElementById('is_sublease');
+    const subleaseDateInput = document.getElementById('sublease_end_date');
+    
+    if (isSubleaseCheckbox && subleaseDateInput) {
+        subleaseDateInput.disabled = !isSubleaseCheckbox.checked;
+        if (!isSubleaseCheckbox.checked) {
+            subleaseDateInput.value = '';
+        }
+    }
+}
+</script>
+{% endblock %}
+{% endblock %} 

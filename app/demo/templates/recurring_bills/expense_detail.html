@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block page_title %}支出详情 - {{ expense.expense_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">支出详情</h4>
+      <p class="text-muted mb-0">查看支出记录详细信息</p>
+    </div>
+    <div>
+      <a href="{{ url_for('recurring_bills.list_expenses') }}" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+      <a href="{{ url_for('recurring_bills.edit_expense', expense_id=expense.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> 编辑
+      </a>
+    </div>
+  </div>
+
+  <!-- 支出基本信息 -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">基本信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">支出名称:</td>
+                  <td class="fw-bold">{{ expense.expense_name }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支出类型:</td>
+                  <td>
+                    <span class="badge bg-info">{{ expense.get_expense_type_display() }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支出日期:</td>
+                  <td>{{ expense.expense_date.strftime('%Y-%m-%d') if expense.expense_date else '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">供应商:</td>
+                  <td>{{ expense.vendor or '未指定' }}</td>
+                </tr>
+              </table>
+            </div>
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">支出金额:</td>
+                  <td class="fw-bold text-danger">¥{{ "%.2f"|format(expense.amount) }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支付方式:</td>
+                  <td>
+                    {% if expense.payment_method %}
+                    <span class="badge bg-success">{{ expense.payment_method }}</span>
+                    {% else %}
+                    <span class="badge bg-secondary">未指定</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-muted">创建时间:</td>
+                  <td>{{ expense.created_at.strftime('%Y-%m-%d %H:%M') if expense.created_at else '未知' }}</td>
+                </tr>
+                {% if expense.updated_at and expense.updated_at != expense.created_at %}
+                <tr>
+                  <td class="text-muted">最后修改:</td>
+                  <td>{{ expense.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endif %}
+              </table>
+            </div>
+          </div>
+          
+          {% if expense.description %}
+          <div class="mt-3">
+            <h6 class="text-muted">支出描述</h6>
+            <p class="mb-0">{{ expense.description }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">
+          <i class="bi bi-exclamation-triangle text-warning me-2"></i>确认删除
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>您确定要删除以下支出记录吗？</p>
+        <div class="alert alert-light">
+          <strong>支出名称：</strong><span id="deleteExpenseName"></span><br>
+          <strong>金额：</strong>¥<span id="deleteExpenseAmount"></span>
+        </div>
+        <p class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>删除后无法恢复，请谨慎操作！</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="deleteForm" method="POST" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash"></i> 确认删除
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete(expenseId, expenseName, expenseAmount) {
+    // 设置删除表单的action
+    document.getElementById('deleteForm').action = '{{ url_for("recurring_bills.delete_expense", expense_id=0) }}'.replace('0', expenseId);
+    
+    // 设置显示信息
+    document.getElementById('deleteExpenseName').textContent = expenseName;
+    document.getElementById('deleteExpenseAmount').textContent = expenseAmount.toFixed(2);
+    
+    // 显示模态框
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+function printDetails() {
+    window.print();
+}
+
+// 打印样式
+document.addEventListener('DOMContentLoaded', function() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @media print {
+            .btn, .modal {
+                display: none !important;
+            }
+            .container-fluid {
+                max-width: none !important;
+                padding: 0 !important;
+            }
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}第三方账单详情 - {{ bill.service_description }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">第三方账单详情</h4>
+      <p class="text-muted mb-0">查看账单详细信息</p>
+    </div>
+    <div>
+      <a href="{{ url_for('third_party.list_bills') }}" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+      <a href="{{ url_for('third_party.edit_bill', bill_id=bill.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> 编辑
+      </a>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">账单信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">账单描述:</td>
+                  <td class="fw-bold">{{ bill.service_description or '无描述' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">账单金额:</td>
+                  <td class="fw-bold text-warning">${{ "%.2f"|format(bill.amount) }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">账单类型:</td>
+                  <td>
+                    {% if bill.bill_type == 'legal' %}
+                    <span class="badge bg-info">律师服务</span>
+                    {% elif bill.bill_type == 'contractor' %}
+                    <span class="badge bg-success">承包商服务</span>
+                    {% elif bill.bill_type == 'designer' %}
+                    <span class="badge bg-primary">建筑师/设计师</span>
+                    {% elif bill.bill_type == 'government' %}
+                    <span class="badge bg-secondary">政府费用</span>
+                    {% elif bill.bill_type == 'other' %}
+                    <span class="badge bg-dark">其他专业服务</span>
+                    {% else %}
+                    <span class="badge bg-light text-dark">{{ bill.bill_type }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              </table>
+            </div>
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">服务商:</td>
+                  <td>{{ bill.vendor_name or '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">发票号码:</td>
+                  <td>{{ bill.invoice_number or '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支付日期:</td>
+                  <td class="fw-bold text-success">{{ bill.bill_date.strftime('%Y-%m-%d') if bill.bill_date else '未设置' }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

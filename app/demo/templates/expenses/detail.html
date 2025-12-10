@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}支出详情 - {{ record.description }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">支出详情</h4>
+      <p class="text-muted mb-0">查看支出记录详细信息</p>
+    </div>
+    <div>
+      <a href="{{ url_for('expenses.list_records') }}" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+      <a href="{{ url_for('expenses.edit_record', record_id=record.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> 编辑
+      </a>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <!-- 支出基本信息 -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h5 class="mb-0">基本信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">支出描述:</td>
+                  <td class="fw-bold">{{ record.description or '无描述' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支出金额:</td>
+                  <td class="fw-bold text-danger">${{ "%.2f"|format(record.amount) }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支出类型:</td>
+                  <td>
+                    <span class="badge {% if record.expense_type == '公共费用' %}bg-warning{% elif record.expense_type == '材料采购' %}bg-info{% elif record.expense_type in ['日常运营', '运营费用'] %}bg-secondary{% else %}bg-light text-dark{% endif %}">
+                      {{ record.expense_type }}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-muted">支付方式:</td>
+                  <td>{{ record.payment_method or '未设置' }}</td>
+                </tr>
+              </table>
+            </div>
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">支出日期:</td>
+                  <td>{{ record.expense_date.strftime('%Y-%m-%d') if record.expense_date else '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">收款方:</td>
+                  <td>{{ record.vendor_name or '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">发票号码:</td>
+                  <td>{{ record.invoice_number or '未设置' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">记录时间:</td>
+                  <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') if record.created_at else '未知' }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 凭证信息 -->
+      {% if record.receipt_path %}
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">凭证信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <i class="bi bi-file-earmark-text text-primary me-3" style="font-size: 2rem;"></i>
+            <div>
+              <h6 class="mb-1">凭证文件</h6>
+              <small class="text-muted">点击下载查看</small>
+            </div>
+            <div class="ms-auto">
+              <a href="{{ url_for('expenses.download_receipt', record_id=record.id) }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-download"></i> 下载
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+      <!-- 操作面板 -->
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">操作</h5>
+        </div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('expenses.edit_record', record_id=record.id) }}" class="btn btn-primary">
+              <i class="bi bi-pencil"></i> 编辑记录
+            </a>
+            <button type="button" class="btn btn-outline-danger" onclick="deleteRecord({{ record.id }})">
+              <i class="bi bi-trash"></i> 删除记录
+            </button>
+          </div>
+          
+          <hr>
+          
+          <!-- 基本统计 -->
+          <div class="text-center">
+            <small class="text-muted">创建于</small>
+            <div class="fw-bold">{{ record.created_at.strftime('%Y-%m-%d') if record.created_at else '未知' }}</div>
+            {% if record.updated_at and record.updated_at != record.created_at %}
+            <small class="text-muted mt-2 d-block">
+              最后更新: {{ record.updated_at.strftime('%m-%d %H:%M') }}
+            </small>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">确认删除</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        确定要删除这条支出记录吗？删除后无法恢复。
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <form id="deleteForm" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">确认删除</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function deleteRecord(recordId) {
+  const deleteForm = document.getElementById('deleteForm');
+  deleteForm.action = `/expenses/${recordId}/delete`;
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %} 

@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block title %}
+{% if action == 'add' %}添加支出记录{% else %}编辑支出记录{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .form-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+  }
+  .required-field::after {
+    content: " *";
+    color: #dc3545;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">
+        <i class="bi bi-{{ 'plus-circle' if action == 'add' else 'pencil' }}"></i> 
+        {% if action == 'add' %}添加支出记录{% else %}编辑支出记录{% endif %}
+      </h2>
+      <p class="text-muted mb-0">
+        {% if action == 'add' %}
+        记录每月固定支出，如水电费、网费、物业费等
+        {% else %}
+        修改支出记录信息
+        {% endif %}
+      </p>
+    </div>
+    <div>
+      <a href="{{ url_for('recurring_bills.list_expenses') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+    </div>
+  </div>
+
+  <!-- 表单 -->
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="bi bi-form"></i> 支出信息
+          </h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" id="expenseForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <!-- 基本信息 -->
+            <div class="form-section p-3 mb-4">
+              <h6 class="mb-3">
+                <i class="bi bi-info-circle"></i> 基本信息
+              </h6>
+              
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="expense_name" class="form-label required-field">支出名称</label>
+                    <input type="text" class="form-control" id="expense_name" name="expense_name" 
+                           value="{{ expense.expense_name if expense else '' }}" 
+                           placeholder="例如：10月电费账单" required>
+                    <div class="form-text">请输入具体的支出名称</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="expense_type" class="form-label required-field">支出类型</label>
+                    <select class="form-select" id="expense_type" name="expense_type" required>
+                      <option value="">请选择支出类型</option>
+                      <option value="utilities" {{ 'selected' if expense and expense.expense_type == 'utilities' }}>水电费</option>
+                      <option value="internet" {{ 'selected' if expense and expense.expense_type == 'internet' }}>网络费</option>
+                      <option value="property" {{ 'selected' if expense and expense.expense_type == 'property' }}>物业费</option>
+                      <option value="maintenance" {{ 'selected' if expense and expense.expense_type == 'maintenance' }}>维护费</option>
+                      <option value="insurance" {{ 'selected' if expense and expense.expense_type == 'insurance' }}>保险费</option>
+                      <option value="other" {{ 'selected' if expense and expense.expense_type == 'other' }}>其他费用</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="amount" class="form-label required-field">支出金额</label>
+                    <div class="input-group">
+                      <span class="input-group-text">¥</span>
+                      <input type="number" class="form-control" id="amount" name="amount" 
+                             value="{{ expense.amount if expense else '' }}" 
+                             placeholder="0.00" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-text">请输入支出金额，保留两位小数</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="expense_date" class="form-label required-field">支出日期</label>
+                    <input type="date" class="form-control" id="expense_date" name="expense_date" 
+                           value="{{ expense.expense_date.strftime('%Y-%m-%d') if expense and expense.expense_date else today }}" 
+                           required>
+                    <div class="form-text">选择实际支出发生的日期</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 支付信息 -->
+            <div class="form-section p-3 mb-4">
+              <h6 class="mb-3">
+                <i class="bi bi-credit-card"></i> 支付信息
+              </h6>
+              
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="payment_method" class="form-label">支付方式</label>
+                    <select class="form-select" id="payment_method" name="payment_method">
+                      <option value="">请选择支付方式</option>
+                      <option value="现金" {{ 'selected' if expense and expense.payment_method == '现金' }}>现金</option>
+                      <option value="信用卡" {{ 'selected' if expense and expense.payment_method == '信用卡' }}>信用卡</option>
+                      <option value="借记卡" {{ 'selected' if expense and expense.payment_method == '借记卡' }}>借记卡</option>
+                      <option value="银行转账" {{ 'selected' if expense and expense.payment_method == '银行转账' }}>银行转账</option>
+                      <option value="支票" {{ 'selected' if expense and expense.payment_method == '支票' }}>支票</option>
+                      <option value="在线支付" {{ 'selected' if expense and expense.payment_method == '在线支付' }}>在线支付</option>
+                      <option value="其他" {{ 'selected' if expense and expense.payment_method == '其他' }}>其他</option>
+                    </select>
+                    <div class="form-text">选择实际的支付方式</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="vendor" class="form-label">供应商/服务商</label>
+                    <input type="text" class="form-control" id="vendor" name="vendor" 
+                           value="{{ expense.vendor if expense else '' }}" 
+                           placeholder="">
+                    <div class="form-text">可选：填入提供服务的机构名称</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 备注信息 -->
+            <div class="form-section p-3 mb-4">
+              <h6 class="mb-3">
+                <i class="bi bi-chat-square-text"></i> 备注信息
+              </h6>
+              
+              <div class="mb-3">
+                <label for="description" class="form-label">支出描述</label>
+                <textarea class="form-control" id="description" name="description" rows="3" 
+                          placeholder="可选：添加详细的支出说明或备注信息">{{ expense.description if expense else '' }}</textarea>
+                <div class="form-text">可以记录支出的详细说明、票据号码等信息</div>
+              </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{{ url_for('recurring_bills.list_expenses') }}" class="btn btn-secondary">
+                <i class="bi bi-x-circle"></i> 取消
+              </a>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-{{ 'plus-circle' if action == 'add' else 'check-circle' }}"></i> 
+                {% if action == 'add' %}添加记录{% else %}保存修改{% endif %}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷填充提示 -->
+  {% if action == 'add' %}
+  <div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+      <div class="card border-info">
+        <div class="card-header bg-info text-white">
+          <h6 class="mb-0">
+            <i class="bi bi-lightbulb"></i> 常用支出类型参考
+          </h6>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-4">
+              <h6 class="text-info">水电费类</h6>
+              <ul class="list-unstyled small">
+                <li>• 电费账单</li>
+                <li>• 水费账单</li>
+                <li>• 燃气费</li>
+              </ul>
+            </div>
+            <div class="col-md-4">
+              <h6 class="text-info">通讯网络类</h6>
+              <ul class="list-unstyled small">
+                <li>• 宽带费用</li>
+                <li>• 有线电视费</li>
+                <li>• 手机话费</li>
+              </ul>
+            </div>
+            <div class="col-md-4">
+              <h6 class="text-info">管理维护类</h6>
+              <ul class="list-unstyled small">
+                <li>• 物业管理费</li>
+                <li>• 设备维修费</li>
+                <li>• 保险费用</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 表单验证
+    const form = document.getElementById('expenseForm');
+    const amountInput = document.getElementById('amount');
+    const expenseNameInput = document.getElementById('expense_name');
+    
+    // 金额输入格式化
+    amountInput.addEventListener('blur', function() {
+        if (this.value) {
+            const value = parseFloat(this.value);
+            if (!isNaN(value)) {
+                this.value = value.toFixed(2);
+            }
+        }
+    });
+    
+    // 支出名称自动建议
+    const expenseTypeSelect = document.getElementById('expense_type');
+    expenseTypeSelect.addEventListener('change', function() {
+        if (this.value && !expenseNameInput.value) {
+            const suggestions = {
+                'utilities': '水电费账单',
+                'internet': '网络费用',
+                'property': '物业管理费',
+                'maintenance': '维修费用',
+                'insurance': '保险费用',
+                'other': '其他支出'
+            };
+            
+            const month = new Date().getMonth() + 1;
+            const suggestion = suggestions[this.value] || '支出记录';
+            expenseNameInput.placeholder = `例如：${month}月${suggestion}`;
+        }
+    });
+    
+    // 表单提交前验证
+    form.addEventListener('submit', function(e) {
+        const amount = parseFloat(amountInput.value);
+        if (amount <= 0) {
+            e.preventDefault();
+            alert('支出金额必须大于0');
+            amountInput.focus();
+            return false;
+        }
+        
+        if (amount > 999999.99) {
+            e.preventDefault();
+            alert('支出金额不能超过999,999.99元');
+            amountInput.focus();
+            return false;
+        }
+        
+        // 显示提交中状态
+        const submitBtn = form.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise spin"></i> 处理中...';
+        
+        // 如果3秒后还没提交成功，重新启用按钮
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '{% if action == "add" %}<i class="bi bi-plus-circle"></i> 添加记录{% else %}<i class="bi bi-check-circle"></i> 保存修改{% endif %}';
+        }, 3000);
+    });
+    
+    // 添加CSS动画类
+    const style = document.createElement('style');
+    style.textContent = `
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .form-control:focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        .form-section {
+            transition: all 0.3s ease;
+        }
+        .form-section:hover {
+            background: #e9ecef !important;
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+{% endblock %} 

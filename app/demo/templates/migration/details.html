@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}迁移详情 - 数据迁移{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-info-circle"></i> 迁移详情
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-bordered">
+                                <tr>
+                                    <th width="30%">文件名</th>
+                                    <td>{{ migration.filename }}</td>
+                                </tr>
+                                <tr>
+                                    <th>文件类型</th>
+                                    <td>
+                                        {% if migration.file_type == 'customers' %}
+                                            <span class="badge badge-info">租客数据</span>
+                                        {% else %}
+                                            <span class="badge badge-success">交易数据</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>状态</th>
+                                    <td>
+                                        {% if migration.status == 'success' %}
+                                            <span class="badge badge-success">成功</span>
+                                        {% elif migration.status == 'partial' %}
+                                            <span class="badge badge-warning">部分成功</span>
+                                        {% elif migration.status == 'failed' %}
+                                            <span class="badge badge-danger">失败</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">待处理</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>总记录数</th>
+                                    <td>{{ migration.total_records }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-bordered">
+                                <tr>
+                                    <th width="30%">成功记录</th>
+                                    <td class="text-success">{{ migration.success_records }}</td>
+                                </tr>
+                                <tr>
+                                    <th>失败记录</th>
+                                    <td class="text-danger">{{ migration.failed_records }}</td>
+                                </tr>
+                                <tr>
+                                    <th>成功率</th>
+                                    <td>
+                                        {% if migration.total_records > 0 %}
+                                            {{ "%.1f"|format((migration.success_records / migration.total_records) * 100) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>创建时间</th>
+                                    <td>{{ migration.created_at }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    {% if migration.error_log %}
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">错误日志</h3>
+                                </div>
+                                <div class="card-body">
+                                    <pre class="bg-light p-3" style="max-height: 400px; overflow-y: auto;">{{ migration.error_log }}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <a href="{{ url_for('migration.history') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> 返回历史
+                    </a>
+                    <a href="{{ url_for('migration.index') }}" class="btn btn-primary">
+                        <i class="fas fa-home"></i> 返回首页
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

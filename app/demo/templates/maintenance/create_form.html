@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+
+{% block page_title %}生成维修单{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- 页面标题 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-tools text-danger me-2"></i>生成维修单</h2>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('maintenance.list_orders') }}">维修管理</a></li>
+            <li class="breadcrumb-item active">生成维修单</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 快捷操作卡片 -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">
+          <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>快速生成维修工单</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row">
+              <!-- 报修类型 -->
+              <div class="col-md-6 mb-3">
+                <label for="issue_type" class="form-label">
+                  <i class="bi bi-tags text-primary me-1"></i>报修类型 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="issue_type" name="issue_type" required>
+                  <option value="">-- 请选择报修类型 --</option>
+                  <option value="电器">电器维修</option>
+                  <option value="管道">管道问题</option>
+                  <option value="门窗">门窗维修</option>
+                  <option value="空调暖气">空调暖气</option>
+                  <option value="其他">其他问题</option>
+                </select>
+                <div class="invalid-feedback">请选择报修类型</div>
+              </div>
+
+              <!-- 优先级 -->
+              <div class="col-md-6 mb-3">
+                <label for="priority" class="form-label">
+                  <i class="bi bi-exclamation-triangle text-warning me-1"></i>优先级 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="priority" name="priority" required>
+                  <option value="">-- 请选择优先级 --</option>
+                  <option value="紧急" class="text-danger">🔴 紧急（立即处理）</option>
+                  <option value="高" class="text-warning">🟡 高（24小时内）</option>
+                  <option value="中" class="text-info">🔵 中（3天内）</option>
+                  <option value="低" class="text-success">🟢 低（1周内）</option>
+                </select>
+                <div class="invalid-feedback">请选择优先级</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 关联区域 -->
+              <div class="col-md-6 mb-3">
+                <label for="room_id" class="form-label">
+                  <i class="bi bi-house text-info me-1"></i>区域位置 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="room_id" name="room_id" required>
+                  <option value="">-- 请选择区域 --</option>
+                  {% for room in rooms %}
+                  <option value="{{ room.id }}" data-tenant="{{ room.tenant.name if room.tenant else '空置' }}">
+                    {{ room.room_number }} - {{ room.room_type }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">请选择区域</div>
+              </div>
+
+              <!-- 报修日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="report_date" class="form-label">
+                  <i class="bi bi-calendar3 text-info me-1"></i>报修日期 <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" id="report_date" name="report_date" 
+                       value="{{ today }}" required>
+                <div class="invalid-feedback">请选择报修日期</div>
+              </div>
+            </div>
+
+
+
+            <div class="row">
+              <!-- 问题描述 -->
+              <div class="col-12 mb-3">
+                <label for="description" class="form-label">
+                  <i class="bi bi-chat-text text-secondary me-1"></i>问题描述 <span class="text-danger">*</span>
+                </label>
+                <textarea class="form-control" id="description" name="description" rows="4" 
+                          placeholder="详细描述维修问题，包括问题现象、发生位置、影响程度等..." required></textarea>
+                <div class="invalid-feedback">请详细描述维修问题</div>
+              </div>
+            </div>
+
+            <!-- 快捷填充常见问题 -->
+            <div class="row">
+              <div class="col-12 mb-3">
+                <label class="form-label">
+                  <i class="bi bi-lightning text-warning me-1"></i>常见问题快填
+                </label>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-danger btn-sm quick-fill"
+                          data-type="管道" data-priority="紧急" data-desc="卫生间漏水，影响正常使用">
+                    🚰 卫生间漏水 - 紧急
+                  </button>
+                  <button type="button" class="btn btn-outline-warning btn-sm quick-fill"
+                          data-type="电器" data-priority="高" data-desc="空调不制冷，需要检查维修">
+                    ❄️ 空调故障 - 高
+                  </button>
+                  <button type="button" class="btn btn-outline-info btn-sm quick-fill"
+                          data-type="门窗" data-priority="中" data-desc="房门锁损坏，无法正常开关">
+                    🚪 门锁故障 - 中
+                  </button>
+                  <button type="button" class="btn btn-outline-success btn-sm quick-fill"
+                          data-type="其他" data-priority="低" data-desc="墙面有小裂缝，需要粉刷修补">
+                    🖼️ 墙面修补 - 低
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="clearForm">
+                    <i class="bi bi-x-circle"></i> 清空
+                  </button>
+                </div>
+                <small class="form-text text-muted">点击快速填充常见维修问题</small>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 联系电话 -->
+              <div class="col-md-6 mb-3">
+                <label for="contact_phone" class="form-label">
+                  <i class="bi bi-telephone text-info me-1"></i>联系电话
+                </label>
+                <input type="tel" class="form-control" id="contact_phone" name="contact_phone" 
+                       placeholder="(555) 123-4567">
+                <small class="form-text text-muted">可选，紧急联系电话</small>
+              </div>
+
+              <!-- 期望维修日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="expected_date" class="form-label">
+                  <i class="bi bi-clock text-secondary me-1"></i>期望维修日期
+                </label>
+                <input type="date" class="form-control" id="expected_date" name="expected_date">
+                <small class="form-text text-muted">可选，期望的维修完成日期</small>
+              </div>
+            </div>
+
+            <!-- 上传图片（可选） -->
+            <div class="row">
+              <div class="col-12 mb-3">
+                <label for="images" class="form-label">
+                  <i class="bi bi-camera text-info me-1"></i>问题图片
+                </label>
+                <input type="file" class="form-control" id="images" name="images" multiple accept="image/*">
+                <small class="form-text text-muted">可选，上传问题现场图片便于维修师傅了解情况</small>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="row">
+              <div class="col-12">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <a href="{{ url_for('tenant.index') }}" class="btn btn-outline-secondary">
+                      <i class="bi bi-arrow-left"></i> 返回概述
+                    </a>
+                    <a href="{{ url_for('maintenance.list_orders') }}" class="btn btn-outline-danger">
+                      <i class="bi bi-list"></i> 查看工单
+                    </a>
+                  </div>
+                  <div>
+                    <button type="reset" class="btn btn-outline-warning">
+                      <i class="bi bi-arrow-clockwise"></i> 重置
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                      <i class="bi bi-check-circle"></i> 生成维修单
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 优先级说明 -->
+      <div class="card mt-4 border-danger">
+        <div class="card-header bg-light">
+          <h6 class="mb-0"><i class="bi bi-question-circle text-danger me-2"></i>优先级说明和处理时间</h6>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h6 class="text-danger">🔴 紧急优先级</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 水管爆裂、停电故障</li>
+                <li><i class="bi bi-dot"></i> 安全隐患问题</li>
+                <li><i class="bi bi-dot"></i> <strong>处理时间：立即</strong></li>
+              </ul>
+              <h6 class="text-warning">🟡 高优先级</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 空调、热水器故障</li>
+                <li><i class="bi bi-dot"></i> 影响居住的设备问题</li>
+                <li><i class="bi bi-dot"></i> <strong>处理时间：24小时内</strong></li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-info">🔵 中优先级</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 门窗、家具维修</li>
+                <li><i class="bi bi-dot"></i> 一般功能性问题</li>
+                <li><i class="bi bi-dot"></i> <strong>处理时间：3天内</strong></li>
+              </ul>
+              <h6 class="text-success">🟢 低优先级</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 装饰性问题</li>
+                <li><i class="bi bi-dot"></i> 不影响使用的小问题</li>
+                <li><i class="bi bi-dot"></i> <strong>处理时间：1周内</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript增强 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roomSelect = document.getElementById('room_id');
+    const quickFillBtns = document.querySelectorAll('.quick-fill');
+    const clearBtn = document.getElementById('clearForm');
+    const issueTypeSelect = document.getElementById('issue_type');
+    const prioritySelect = document.getElementById('priority');
+    const descriptionInput = document.getElementById('description');
+    const expectedDateInput = document.getElementById('expected_date');
+
+    // 区域选择变化时，不再显示租客信息弹出框
+
+    // 快捷填充按钮
+    quickFillBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.dataset.type;
+            const priority = this.dataset.priority;
+            const desc = this.dataset.desc;
+
+            issueTypeSelect.value = type;
+            prioritySelect.value = priority;
+            descriptionInput.value = desc;
+
+            // 根据优先级设置期望完成时间
+            setExpectedDate(priority);
+        });
+    });
+
+    // 根据优先级自动设置期望完成时间
+    prioritySelect.addEventListener('change', function() {
+        setExpectedDate(this.value);
+    });
+
+    function setExpectedDate(priority) {
+        const today = new Date();
+        let daysToAdd = 0;
+
+        switch(priority) {
+            case '紧急':
+                daysToAdd = 0; // 今天
+                break;
+            case '高':
+                daysToAdd = 1; // 明天
+                break;
+            case '中':
+                daysToAdd = 3; // 3天后
+                break;
+            case '低':
+                daysToAdd = 7; // 1周后
+                break;
+        }
+
+        const expectedDate = new Date(today);
+        expectedDate.setDate(today.getDate() + daysToAdd);
+        expectedDateInput.value = expectedDate.toISOString().split('T')[0];
+    }
+
+    // 清空表单
+    clearBtn.addEventListener('click', function() {
+        document.querySelector('form').reset();
+    });
+
+    // 表单验证
+    const form = document.querySelector('.needs-validation');
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    // 图片预览功能
+    const imageInput = document.getElementById('images');
+    imageInput.addEventListener('change', function() {
+        const files = this.files;
+        if (files.length > 0) {
+            console.log(`已选择 ${files.length} 张图片`);
+        }
+    });
+});
+</script>
+{% endblock %} 

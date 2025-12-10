@@ -1,0 +1,162 @@
+/* moved from demo/static/custom.css */
+/* 全局字体响应式设置 */
+html {
+  font-size: 16px;
+}
+
+/* 根据屏幕宽度自动调整基础字体大小 */
+@media screen and (min-width: 1200px) and (max-width: 1600px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+@media screen and (min-width: 1600px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+/* 高分屏幕设置 */
+@media screen and (min-resolution: 120dpi) {
+  html {
+    font-size: calc(14px + 0.2vw);
+  }
+}
+
+/* 使用相对单位替代固定像素值 */
+body {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* 表格字体使用相对单位 */
+.table td, .table th {
+  font-size: 1rem;
+}
+
+/* 侧边栏样式 */
+.sidebar {
+  min-height: 100vh;
+  border-right: 1px solid #eee;
+  padding-top: 1rem;
+}
+
+.sidebar .nav-link {
+  color: #495057;
+  font-weight: 500;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+}
+
+.sidebar .nav-link:hover {
+  color: #0d6efd;
+  background-color: rgba(13, 110, 253, 0.1);
+}
+
+.sidebar .nav-link.active {
+  color: #0d6efd;
+  background-color: rgba(13, 110, 253, 0.1);
+}
+
+.sidebar-heading {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+/* 主内容区域 */
+main {
+  padding-top: 1rem;
+}
+
+/* 数据表格样式 */
+.table-hover tbody tr:hover {
+  background-color: rgba(13, 110, 253, 0.05);
+}
+
+/* 卡片自定义样式 */
+.card {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  margin-bottom: 1.5rem;
+}
+
+.card-header {
+  background-color: rgba(0, 0, 0, 0.02);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* 统计卡片 */
+.stats-card {
+  transition: transform 0.3s ease;
+}
+
+.stats-card:hover {
+  transform: translateY(-5px);
+}
+
+/* 表单样式 */
+.form-label {
+  font-weight: 500;
+}
+
+.form-floating > label {
+  color: #6c757d;
+}
+
+/* 自定义按钮样式 */
+.btn-action {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* 标题响应式设置 */
+h1 {
+  font-size: calc(1.375rem + 1.5vw);
+}
+
+h2 {
+  font-size: calc(1.325rem + 0.9vw);
+}
+
+h3 {
+  font-size: calc(1.3rem + 0.6vw);
+}
+
+h4 {
+  font-size: calc(1.275rem + 0.3vw);
+}
+
+h5 {
+  font-size: 1.25rem;
+}
+
+h6 {
+  font-size: 1rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    width: 240px;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  .sidebar.show {
+    transform: translateX(0);
+  }
+  
+  .navbar-toggler {
+    display: block;
+  }
+
+  /* 小屏幕上减小字体 */
+  html {
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / building
+build/
+dist/
+*.egg-info/
+
+# Virtual Environment / Embedded Python
+python/
+venv/
+env/
+.env
+
+# User Data
+data/db/*.sqlite
+!data/db/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ '编辑' if action == 'edit' else '添加' }}区域{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">{{ '编辑' if action == 'edit' else '添加' }}区域</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row">
+              <!-- 区域编号 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="room_number" class="form-label required">区域编号</label>
+                  <input type="text" class="form-control" id="room_number" name="room_number" 
+                         value="{{ room.room_number if room else '' }}" 
+                         placeholder="如：A001, B101 等" required>
+                  <div class="form-text">区域的唯一编号，不能重复</div>
+                </div>
+              </div>
+
+              <!-- 划分区域 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="room_type" class="form-label required">划分区域</label>
+                  <input type="text" class="form-control" id="room_type" name="room_type" 
+                         value="{{ room.room_type if room else '' }}" 
+                         placeholder="如：办公区、会议室、休息区等" required>
+                  <div class="form-text">请输入区域的划分类型</div>
+                </div>
+              </div>
+
+              <!-- 面积 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="area" class="form-label">面积</label>
+                  <input type="number" class="form-control" id="area" name="area" 
+                         value="{{ room.area if room else '' }}" 
+                         placeholder="区域面积" min="0" step="0.01">
+                  <div class="form-text">区域面积（平方米）</div>
+                </div>
+              </div>
+
+              <!-- 标准租金 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="standard_rent" class="form-label required">标准租金</label>
+                  <div class="input-group">
+                    <span class="input-group-text">¥</span>
+                    <input type="number" class="form-control" id="standard_rent" name="standard_rent" 
+                           value="{{ room.standard_rent if room else '' }}" 
+                           placeholder="月租金" min="0" step="0.01" required>
+                    <span class="input-group-text">/月</span>
+                  </div>
+                  <div class="form-text">区域的标准月租金</div>
+                </div>
+              </div>
+
+              <!-- 出租状态 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="rental_status" class="form-label">出租状态</label>
+                  <select class="form-select" id="rental_status" name="rental_status">
+                    <option value="待出租" {% if room and room.rental_status == '待出租' %}selected{% endif %}>待出租</option>
+                    <option value="已出租" {% if room and room.rental_status == '已出租' %}selected{% endif %}>已出租</option>
+                  </select>
+                  <div class="form-text">区域的当前出租状态</div>
+                </div>
+              </div>
+
+              <!-- 楼层 -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label for="floor" class="form-label">楼层</label>
+                  <input type="number" class="form-control" id="floor" name="floor" min="1"
+                         value="{{ room.floor if room else '' }}" placeholder="区域所在楼层">
+                </div>
+              </div>
+
+              <!-- 区域描述 -->
+              <div class="col-12">
+                <div class="mb-3">
+                  <label for="description" class="form-label">区域描述</label>
+                  <textarea class="form-control" id="description" name="description" rows="4"
+                            placeholder="区域的详细描述，包括装修情况、特色等...">{{ room.description if room else '' }}</textarea>
+                </div>
+              </div>
+
+              <!-- 区域照片上传 -->
+              <div class="col-12">
+                <div class="mb-3">
+                  <label for="room_photos" class="form-label">区域照片和视频</label>
+                  
+                  <!-- 显示当前已上传的文件 -->
+                  {% if room and room.photos %}
+                  <div class="mb-3">
+                    <h6 class="text-muted">当前文件：</h6>
+                    <div class="row">
+                      {% for photo_path in room.photos.split(',') %}
+                      {% if photo_path.strip() %}
+                      <div class="col-md-3 col-lg-2 mb-2">
+                        <div class="card">
+                          <div class="card-body p-2 text-center">
+                            <small class="text-muted d-block text-truncate" title="{{ photo_path.split('/')[-1] }}">
+                              {{ photo_path.split('/')[-1] }}
+                            </small>
+                            <small class="text-muted">已上传</small>
+                          </div>
+                        </div>
+                      </div>
+                      {% endif %}
+                      {% endfor %}
+                    </div>
+                  </div>
+                  {% endif %}
+                  
+                  <input type="file" class="form-control" id="room_photos" name="room_photos" multiple 
+                         accept="image/*,video/*">
+                  <div class="form-text">
+                    支持多文件上传，格式：JPG、PNG、GIF、MP4、AVI、MOV等图片和视频格式
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="d-flex justify-content-between">
+              <a href="{{ url_for('rooms.list_rooms') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+              </a>
+              <div>
+                {% if action == 'edit' %}
+                <button type="reset" class="btn btn-outline-warning me-2">
+                  <i class="bi bi-arrow-clockwise"></i> 重置
+                </button>
+                {% endif %}
+                <button type="submit" class="btn btn-success">
+                  <i class="bi bi-check-circle"></i> {{ '更新区域' if action == 'edit' else '创建区域' }}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.required::after {
+  content: " *";
+  color: red;
+}
+</style>
+
+<script>
+// 表单验证
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.querySelector('form');
+  
+  form.addEventListener('submit', function(e) {
+    const roomNumber = document.getElementById('room_number').value.trim();
+    const roomType = document.getElementById('room_type').value.trim();
+    const rent = document.getElementById('standard_rent').value;
+    
+    if (!roomNumber) {
+      alert('请输入区域编号');
+      e.preventDefault();
+      return false;
+    }
+    
+    if (!roomType) {
+      alert('请输入划分区域');
+      e.preventDefault();
+      return false;
+    }
+    
+    if (!rent || parseFloat(rent) <= 0) {
+      alert('请输入有效的租金金额');
+      e.preventDefault();
+      return false;
+    }
+  });
+  
+  // 文件上传预览
+  const fileInput = document.getElementById('room_photos');
+  fileInput.addEventListener('change', function() {
+    const files = this.files;
+    if (files.length > 0) {
+      console.log(`选择了 ${files.length} 个文件`);
+    }
+  });
+});
+</script>
+{% endblock %} 

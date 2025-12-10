@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ '编辑' if action == 'edit' else '添加' }}支出记录{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题和导航 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+      <i class="bi bi-receipt text-primary me-2"></i>
+      {{ '编辑' if action == 'edit' else '添加' }}支出记录  
+    </h2>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('expenses.list_records') }}">支出管理</a></li>
+        <li class="breadcrumb-item active">{{ '编辑' if action == 'edit' else '添加' }}记录</li>
+      </ol>
+    </nav>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-light">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-pencil-square me-2"></i>支出信息
+          </h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="expense_type" class="form-label">支出类型 <span class="text-danger">*</span></label>
+                <select class="form-select" id="expense_type" name="expense_type" required>
+                  <option value="">请选择支出类型</option>
+                  <option value="紧急维修" {{ 'selected' if (record and record.expense_type == '紧急维修') or (not record and preset_expense_type == '紧急维修') else '' }}>紧急维修</option>
+                  <option value="设备采购" {{ 'selected' if (record and record.expense_type == '设备采购') or (not record and preset_expense_type == '设备采购') else '' }}>设备采购</option>
+                  <option value="装修改造" {{ 'selected' if (record and record.expense_type == '装修改造') or (not record and preset_expense_type == '装修改造') else '' }}>装修改造</option>
+                  <option value="意外支出" {{ 'selected' if (record and record.expense_type == '意外支出') or (not record and preset_expense_type == '意外支出') else '' }}>意外支出</option>
+                  <option value="其他" {{ 'selected' if record and record.expense_type == '其他' else '' }}>其他</option>
+                </select>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="amount" class="form-label">支出金额 <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" class="form-control" id="amount" name="amount" 
+                         step="0.01" min="0" value="{{ record.amount if record else '' }}" required>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="expense_date" class="form-label">支出日期 <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="expense_date" name="expense_date" 
+                       value="{{ record.expense_date.strftime('%Y-%m-%d') if record and record.expense_date else today }}" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="payment_method" class="form-label">支付方式</label>
+                <select class="form-select" id="payment_method" name="payment_method">
+                  <option value="">请选择支付方式</option>
+                  <option value="现金" {{ 'selected' if record and record.payment_method == '现金' else '' }}>现金</option>
+                  <option value="银行转账" {{ 'selected' if record and record.payment_method == '银行转账' else '' }}>银行转账</option>
+                  <option value="信用卡" {{ 'selected' if record and record.payment_method == '信用卡' else '' }}>信用卡</option>
+                  <option value="支票" {{ 'selected' if record and record.payment_method == '支票' else '' }}>支票</option>
+                  <option value="其他" {{ 'selected' if record and record.payment_method == '其他' else '' }}>其他</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="vendor_name" class="form-label">收款方名称</label>
+                <input type="text" class="form-control" id="vendor_name" name="vendor_name" 
+                       value="{{ record.vendor_name if record else '' }}">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="invoice_number" class="form-label">发票号码</label>
+                <input type="text" class="form-control" id="invoice_number" name="invoice_number" 
+                       value="{{ record.invoice_number if record else '' }}">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="description" class="form-label">支出描述</label>
+              <textarea class="form-control" id="description" name="description" rows="3" 
+                        placeholder="请详细描述此笔支出的用途...">{{ record.description if record else '' }}</textarea>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12 mb-3">
+                <label for="receipt_file" class="form-label">凭证文件</label>
+                <input type="file" class="form-control" id="receipt_file" name="receipt_file" 
+                       accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
+                {% if record and record.receipt_path %}
+                <small class="form-text text-muted">
+                  当前文件: <a href="{{ url_for('expenses.download_receipt', record_id=record.id) }}" target="_blank">查看凭证</a>
+                </small>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- 如果是编辑模式，显示一些额外信息 -->
+            {% if action == 'edit' and record %}
+            <div class="alert alert-info">
+              <small>
+                <strong>创建时间:</strong> {{ record.created_at.strftime('%Y-%m-%d %H:%M:%S') if record.created_at else '未知' }}<br>
+                {% if record.updated_at %}
+                <strong>最后更新:</strong> {{ record.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                {% endif %}
+              </small>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between">
+              <a href="{{ url_for('expenses.list_records') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+              </a>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> {{ '更新' if action == 'edit' else '保存' }}记录
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 根据支出类型调整表单验证和提示
+document.getElementById('expense_type').addEventListener('change', function() {
+  const type = this.value;
+  const descriptionField = document.getElementById('description');
+  
+  // 根据类型提供描述建议
+  switch(type) {
+    case '紧急维修':
+      descriptionField.placeholder = '例如：管道爆裂修理、电路故障维修、门锁损坏更换等...';
+      break;
+    case '设备采购':
+      descriptionField.placeholder = '例如：家具购买、电器采购、办公设备等...';
+      break;
+    case '装修改造':
+      descriptionField.placeholder = '例如：区域装修、墙面粉刷、地板更换等...';
+      break;
+    case '意外支出':
+      descriptionField.placeholder = '例如：罚款、赔偿、临时性费用等...';
+      break;
+    default:
+      descriptionField.placeholder = '请详细描述此笔支出的用途...';
+  }
+});
+
+// 金额输入验证
+document.getElementById('amount').addEventListener('input', function() {
+  const value = parseFloat(this.value);
+  if (value < 0) {
+    this.value = '';
+  }
+});
+
+// 文件上传预览
+document.getElementById('receipt_file').addEventListener('change', function() {
+  const file = this.files[0];
+  if (file) {
+    if (file.size > 5 * 1024 * 1024) { // 5MB
+      alert('文件大小不能超过5MB!');
+      this.value = '';
+    }
+  }
+});
+</script>
+{% endblock %} 

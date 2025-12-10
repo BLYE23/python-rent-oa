@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block page_title %}编辑收入记录{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- 页面标题 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-pencil-square text-warning me-2"></i>编辑收入记录</h2>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('income.list_records') }}">收入记录</a></li>
+            <li class="breadcrumb-item active">编辑记录</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 编辑表单 -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-warning text-white">
+          <h5 class="mb-0"><i class="bi bi-pencil-fill me-2"></i>修改收入记录</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row">
+              <!-- 收入类型 -->
+              <div class="col-md-6 mb-3">
+                <label for="income_type" class="form-label">
+                  <i class="bi bi-tags text-primary me-1"></i>收入类型 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="income_type" name="income_type" required>
+                  <option value="房租" {{ 'selected' if record and record.income_type == '房租' else '' }}>房租</option>
+                  <option value="服务费" {{ 'selected' if record and record.income_type == '服务费' else '' }}>服务费</option>
+                  <option value="押金" {{ 'selected' if record and record.income_type == '押金' else '' }}>押金</option>
+                  <option value="其他" {{ 'selected' if record and record.income_type == '其他' else '' }}>其他</option>
+                </select>
+                <div class="invalid-feedback">请选择收入类型</div>
+              </div>
+
+              <!-- 收入日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="income_date" class="form-label">
+                  <i class="bi bi-calendar3 text-info me-1"></i>收入日期 <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" id="income_date" name="income_date" 
+                       value="{{ record.income_date.strftime('%Y-%m-%d') if record and record.income_date else '' }}" required>
+                <div class="invalid-feedback">请选择收入日期</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 租客选择 -->
+              <div class="col-md-6 mb-3">
+                <label for="tenant_id" class="form-label">
+                  <i class="bi bi-person-fill text-primary me-1"></i>关联租客
+                </label>
+                <select class="form-select" id="tenant_id" name="tenant_id">
+                  <option value="">-- 请选择租客（可选）--</option>
+                  {% for tenant in tenants %}
+                  <option value="{{ tenant.id }}" {{ 'selected' if record and record.tenant_id == tenant.id else '' }}>
+                    {{ tenant.name }} - {{ tenant.room.room_number if tenant.room else '未分配区域' }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- 区域选择 -->
+              <div class="col-md-6 mb-3">
+                <label for="room_id" class="form-label">
+                  <i class="bi bi-house text-warning me-1"></i>关联区域
+                </label>
+                <select class="form-select" id="room_id" name="room_id">
+                  <option value="">-- 请选择区域（可选）--</option>
+                  {% for room in rooms %}
+                  <option value="{{ room.id }}" {{ 'selected' if record and record.room_id == room.id else '' }}>
+                    {{ room.room_number }} - {{ room.room_type }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 收入金额 -->
+              <div class="col-md-6 mb-3">
+                <label for="amount" class="form-label">
+                  <i class="bi bi-currency-dollar text-success me-1"></i>收入金额 <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">¥</span>
+                  <input type="number" class="form-control" id="amount" name="amount" 
+                         step="0.01" min="0" value="{{ record.amount if record else '' }}" required>
+                </div>
+                <div class="invalid-feedback">请输入有效的收入金额</div>
+              </div>
+
+              <!-- 支付方式 -->
+              <div class="col-md-6 mb-3">
+                <label for="payment_method" class="form-label">
+                  <i class="bi bi-credit-card text-warning me-1"></i>支付方式
+                </label>
+                <select class="form-select" id="payment_method" name="payment_method">
+                  <option value="">-- 请选择支付方式 --</option>
+                  <option value="现金" {{ 'selected' if record and record.payment_method == '现金' else '' }}>现金</option>
+                  <option value="信用卡" {{ 'selected' if record and record.payment_method == '信用卡' else '' }}>信用卡</option>
+                  <option value="借记卡" {{ 'selected' if record and record.payment_method == '借记卡' else '' }}>借记卡</option>
+                  <option value="银行转账" {{ 'selected' if record and record.payment_method == '银行转账' else '' }}>银行转账</option>
+                  <option value="支票" {{ 'selected' if record and record.payment_method == '支票' else '' }}>支票</option>
+                  <option value="在线支付" {{ 'selected' if record and record.payment_method == '在线支付' else '' }}>在线支付</option>
+                  <option value="其他" {{ 'selected' if record and record.payment_method == '其他' else '' }}>其他</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 收入描述 -->
+              <div class="col-md-8 mb-3">
+                <label for="description" class="form-label">
+                  <i class="bi bi-chat-text text-secondary me-1"></i>收入描述
+                </label>
+                <input type="text" class="form-control" id="description" name="description" 
+                       value="{{ record.description if record else '' }}" placeholder="收入描述">
+              </div>
+
+              <!-- 发票号码 -->
+              <div class="col-md-4 mb-3">
+                <label for="invoice_number" class="form-label">
+                  <i class="bi bi-receipt text-secondary me-1"></i>发票号码
+                </label>
+                <input type="text" class="form-control" id="invoice_number" name="invoice_number" 
+                       value="{{ record.invoice_number if record else '' }}" placeholder="发票号码">
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="d-flex justify-content-between">
+              <div>
+                <a href="{{ url_for('income.list_records') }}" class="btn btn-outline-secondary">
+                  <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+              </div>
+              <div>
+                <button type="reset" class="btn btn-outline-warning">
+                  <i class="bi bi-arrow-clockwise"></i> 重置
+                </button>
+                <button type="submit" class="btn btn-warning">
+                  <i class="bi bi-check-circle"></i> 保存修改
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 表单验证
+(function() {
+  'use strict';
+  window.addEventListener('load', function() {
+    var forms = document.getElementsByClassName('needs-validation');
+    var validation = Array.prototype.filter.call(forms, function(form) {
+      form.addEventListener('submit', function(event) {
+        if (form.checkValidity() === false) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+      }, false);
+    });
+  }, false);
+})();
+</script>
+{% endblock %} 

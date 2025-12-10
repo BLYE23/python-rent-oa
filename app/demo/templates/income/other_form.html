@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+
+{% block page_title %}录入其他收入{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- 页面标题 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-plus-circle text-info me-2"></i>录入其他收入</h2>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('income.list_records') }}">收入记录</a></li>
+            <li class="breadcrumb-item active">录入其他收入</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 快捷操作卡片 -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>快速录入其他收入</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row">
+              <!-- 收入类型 -->
+              <div class="col-md-6 mb-3">
+                <label for="income_type" class="form-label">
+                  <i class="bi bi-tags text-primary me-1"></i>收入类型 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="income_type" name="income_type" required>
+                  <option value="">-- 请选择收入类型 --</option>
+                  <option value="服务费" {{ 'selected' if request.args.get('type') == 'service' }}>服务费收入</option>
+                  <option value="其他" {{ 'selected' if request.args.get('type') == 'other' or not request.args.get('type') }}>其他收入</option>
+                </select>
+                <div class="invalid-feedback">请选择收入类型</div>
+              </div>
+
+              <!-- 收入日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="income_date" class="form-label">
+                  <i class="bi bi-calendar3 text-info me-1"></i>收入日期 <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" id="income_date" name="income_date" 
+                       value="{{ today }}" required>
+                <div class="invalid-feedback">请选择收入日期</div>
+              </div>
+            </div>
+
+            <!-- 关联租客（必填） -->
+            <div class="row">
+              <div class="col-md-12 mb-3">
+                <label for="tenant_id" class="form-label">
+                  <i class="bi bi-person-fill text-primary me-1"></i>关联租客 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="tenant_id" name="tenant_id" required>
+                  <option value="">-- 请选择租客 --</option>
+                  {% for tenant in tenants %}
+                  <option value="{{ tenant.id }}">
+                    {{ tenant.name }} - {{ tenant.room.room_number if tenant.room else '未分配区域' }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">请选择关联租客</div>
+                <small class="form-text text-muted">所有收入都必须关联到具体租客</small>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 收入金额 -->
+              <div class="col-md-6 mb-3">
+                <label for="amount" class="form-label">
+                  <i class="bi bi-currency-dollar text-success me-1"></i>收入金额 <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" class="form-control" id="amount" name="amount" 
+                         step="0.01" min="0" placeholder="0.00" required>
+                </div>
+                <div class="invalid-feedback">请输入有效的收入金额</div>
+              </div>
+
+              <!-- 支付方式 -->
+              <div class="col-md-6 mb-3">
+                <label for="payment_method" class="form-label">
+                  <i class="bi bi-credit-card text-warning me-1"></i>支付方式
+                </label>
+                <select class="form-select" id="payment_method" name="payment_method">
+                  <option value="">-- 请选择支付方式 --</option>
+                  <option value="现金">现金</option>
+                  <option value="信用卡">信用卡</option>
+                  <option value="借记卡">借记卡</option>
+                  <option value="银行转账">银行转账</option>
+                  <option value="支票">支票</option>
+                  <option value="在线支付">在线支付</option>
+                  <option value="其他">其他</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 收入描述 -->
+              <div class="col-md-8 mb-3">
+                <label for="description" class="form-label">
+                  <i class="bi bi-chat-text text-secondary me-1"></i>收入描述 <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control" id="description" name="description" 
+                       placeholder="例如：空调维修服务费、停车费、清洁费等" required>
+                <div class="invalid-feedback">请输入收入描述</div>
+              </div>
+
+              <!-- 发票号码 -->
+              <div class="col-md-4 mb-3">
+                <label for="invoice_number" class="form-label">
+                  <i class="bi bi-receipt text-secondary me-1"></i>发票号码
+                </label>
+                <input type="text" class="form-control" id="invoice_number" name="invoice_number" 
+                       placeholder="例如：SRV-001">
+                <small class="form-text text-muted">可选</small>
+              </div>
+            </div>
+
+            <!-- 常用收入类型快捷按钮 -->
+            <div class="row">
+              <div class="col-12 mb-3">
+                <label class="form-label">
+                  <i class="bi bi-lightning text-warning me-1"></i>快捷填充
+                </label>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-info btn-sm quick-fill" 
+                          data-type="服务费" data-desc="空调维修服务费" data-amount="50.00">
+                    空调维修 $50
+                  </button>
+                  <button type="button" class="btn btn-outline-info btn-sm quick-fill"
+                          data-type="服务费" data-desc="清洁服务费" data-amount="30.00">
+                    清洁服务 $30
+                  </button>
+                  <button type="button" class="btn btn-outline-info btn-sm quick-fill"
+                          data-type="其他" data-desc="停车费" data-amount="25.00">
+                    停车费 $25
+                  </button>
+                  <button type="button" class="btn btn-outline-info btn-sm quick-fill"
+                          data-type="其他" data-desc="押金收入" data-amount="200.00">
+                    押金 $200
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="clearForm">
+                    <i class="bi bi-x-circle"></i> 清空
+                  </button>
+                </div>
+                <small class="form-text text-muted">点击快速填充常用收入类型</small>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="row">
+              <div class="col-12">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <a href="{{ url_for('tenant.index') }}" class="btn btn-outline-secondary">
+                      <i class="bi bi-arrow-left"></i> 返回概述
+                    </a>
+                    <a href="{{ url_for('income.list_records') }}" class="btn btn-outline-info">
+                      <i class="bi bi-list"></i> 查看记录
+                    </a>
+                  </div>
+                  <div>
+                    <button type="reset" class="btn btn-outline-warning">
+                      <i class="bi bi-arrow-clockwise"></i> 重置
+                    </button>
+                    <button type="submit" class="btn btn-info">
+                      <i class="bi bi-check-circle"></i> 录入收入
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 帮助提示 -->
+      <div class="card mt-4 border-info">
+        <div class="card-header bg-light">
+          <h6 class="mb-0"><i class="bi bi-question-circle text-info me-2"></i>收入类型说明</h6>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h6 class="text-info">服务费收入</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 空调维修、清洁服务</li>
+                <li><i class="bi bi-dot"></i> 家具维护、设备检修</li>
+                <li><i class="bi bi-dot"></i> 必须关联到具体租客</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-secondary">其他收入</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> 停车费、押金收入</li>
+                <li><i class="bi bi-dot"></i> 违约金、滞纳金</li>
+                <li><i class="bi bi-dot"></i> 其他杂项收入</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript增强 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quickFillBtns = document.querySelectorAll('.quick-fill');
+    const clearBtn = document.getElementById('clearForm');
+    const amountInput = document.getElementById('amount');
+    const descriptionInput = document.getElementById('description');
+    const incomeTypeSelect = document.getElementById('income_type');
+
+    // 快捷填充按钮事件
+    quickFillBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const type = this.getAttribute('data-type');
+            const desc = this.getAttribute('data-desc');
+            const amount = this.getAttribute('data-amount');
+            
+            incomeTypeSelect.value = type;
+            descriptionInput.value = desc;
+            amountInput.value = amount;
+        });
+    });
+
+    // 清空按钮事件
+    clearBtn.addEventListener('click', function() {
+        incomeTypeSelect.value = '';
+        descriptionInput.value = '';
+        amountInput.value = '';
+        document.getElementById('payment_method').value = '';
+        document.getElementById('invoice_number').value = '';
+        document.getElementById('tenant_id').value = '';
+    });
+
+    // 表单验证
+    (function() {
+        'use strict';
+        window.addEventListener('load', function() {
+            const forms = document.getElementsByClassName('needs-validation');
+            Array.prototype.filter.call(forms, function(form) {
+                form.addEventListener('submit', function(event) {
+                    if (form.checkValidity() === false) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        }, false);
+    })();
+});
+</script>
+{% endblock %} 

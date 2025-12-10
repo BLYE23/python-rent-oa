@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+
+{% block page_title %}录入第三方账单{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- 页面标题 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-building text-warning me-2"></i>录入第三方账单</h2>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('third_party.list_bills') }}">第三方账单</a></li>
+            <li class="breadcrumb-item active">录入账单</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 快捷操作卡片 -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-warning text-dark">
+          <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>快速录入第三方服务账单</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row">
+              <!-- 服务提供商类型 -->
+              <div class="col-md-6 mb-3">
+                <label for="provider_type" class="form-label">
+                  <i class="bi bi-tags text-primary me-1"></i>服务类型 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="provider_type" name="provider_type" required>
+                  <option value="">-- 请选择服务类型 --</option>
+                  <option value="律师">律师服务</option>
+                  <option value="承包商">承包商服务</option>
+                  <option value="建筑师/设计师">建筑师/设计师</option>
+                  <option value="政府费用">政府费用</option>
+                  <option value="其他专业服务">其他专业服务</option>
+                </select>
+                <div class="invalid-feedback">请选择服务类型</div>
+              </div>
+
+              <!-- 账单日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="bill_date" class="form-label">
+                  <i class="bi bi-calendar3 text-info me-1"></i>账单日期 <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" id="bill_date" name="bill_date" 
+                       value="{{ today }}" required>
+                <div class="invalid-feedback">请选择账单日期</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 服务提供商名称 -->
+              <div class="col-md-8 mb-3">
+                <label for="provider_name" class="form-label">
+                  <i class="bi bi-building text-warning me-1"></i>服务提供商 <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control" id="provider_name" name="provider_name" 
+                       placeholder="例如：ABC律师事务所、XYZ建筑公司" required>
+                <div class="invalid-feedback">请输入服务提供商名称</div>
+              </div>
+
+              <!-- 账单号码 -->
+              <div class="col-md-4 mb-3">
+                <label for="bill_number" class="form-label">
+                  <i class="bi bi-receipt text-secondary me-1"></i>账单号码
+                </label>
+                <input type="text" class="form-control" id="bill_number" name="bill_number" 
+                       placeholder="例如：INV-2023-001">
+                <small class="form-text text-muted">可选</small>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 账单金额 -->
+              <div class="col-md-6 mb-3">
+                <label for="amount" class="form-label">
+                  <i class="bi bi-currency-dollar text-success me-1"></i>账单金额 <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" class="form-control" id="amount" name="amount" 
+                         step="0.01" min="0" placeholder="0.00" required>
+                </div>
+                <div class="invalid-feedback">请输入有效的账单金额</div>
+              </div>
+
+              <!-- 到期日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="due_date" class="form-label">
+                  <i class="bi bi-alarm text-danger me-1"></i>到期日期
+                </label>
+                <input type="date" class="form-control" id="due_date" name="due_date">
+                <small class="form-text text-muted">账单支付截止日期</small>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 服务描述 -->
+              <div class="col-12 mb-3">
+                <label for="description" class="form-label">
+                  <i class="bi bi-chat-text text-secondary me-1"></i>服务描述 <span class="text-danger">*</span>
+                </label>
+                <textarea class="form-control" id="description" name="description" rows="3" 
+                          placeholder="详细描述提供的服务内容，例如：房屋维修工程、法律咨询服务、设计方案等" required></textarea>
+                <div class="invalid-feedback">请输入服务描述</div>
+              </div>
+            </div>
+
+            <!-- 快捷填充按钮 -->
+            <div class="row">
+              <div class="col-12 mb-3">
+                <label class="form-label">
+                  <i class="bi bi-lightning text-warning me-1"></i>快捷填充常用服务
+                </label>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-warning btn-sm quick-fill" 
+                          data-type="律师" data-provider="本地律师事务所" data-desc="租赁合同审核服务" data-amount="200.00">
+                    律师服务 $200
+                  </button>
+                  <button type="button" class="btn btn-outline-warning btn-sm quick-fill"
+                          data-type="承包商" data-provider="维修承包商" data-desc="房屋维修工程" data-amount="500.00">
+                    维修服务 $500
+                  </button>
+                  <button type="button" class="btn btn-outline-warning btn-sm quick-fill"
+                          data-type="政府费用" data-provider="市政府" data-desc="房产许可证费用" data-amount="150.00">
+                    政府费用 $150
+                  </button>
+                  <button type="button" class="btn btn-outline-warning btn-sm quick-fill"
+                          data-type="建筑师/设计师" data-provider="设计工作室" data-desc="室内设计咨询服务" data-amount="300.00">
+                    设计服务 $300
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="clearForm">
+                    <i class="bi bi-x-circle"></i> 清空
+                  </button>
+                </div>
+                <small class="form-text text-muted">点击快速填充常用第三方服务</small>
+              </div>
+            </div>
+
+            <!-- 联系信息（可选） -->
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="contact_person" class="form-label">
+                  <i class="bi bi-person text-info me-1"></i>联系人
+                </label>
+                <input type="text" class="form-control" id="contact_person" name="contact_person" 
+                       placeholder="服务提供商联系人姓名">
+                <small class="form-text text-muted">可选</small>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label for="contact_phone" class="form-label">
+                  <i class="bi bi-telephone text-info me-1"></i>联系电话
+                </label>
+                <input type="tel" class="form-control" id="contact_phone" name="contact_phone" 
+                       placeholder="(555) 123-4567">
+                <small class="form-text text-muted">可选</small>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="row">
+              <div class="col-12">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <a href="{{ url_for('tenant.index') }}" class="btn btn-outline-secondary">
+                      <i class="bi bi-arrow-left"></i> 返回概述
+                    </a>
+                    <a href="{{ url_for('third_party.list_bills') }}" class="btn btn-outline-warning">
+                      <i class="bi bi-list"></i> 查看账单
+                    </a>
+                  </div>
+                  <div>
+                    <button type="reset" class="btn btn-outline-warning">
+                      <i class="bi bi-arrow-clockwise"></i> 重置
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                      <i class="bi bi-check-circle"></i> 录入账单
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 帮助说明 -->
+      <div class="card mt-4 border-warning">
+        <div class="card-header bg-light">
+          <h6 class="mb-0"><i class="bi bi-question-circle text-warning me-2"></i>第三方服务类型说明</h6>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h6 class="text-warning">专业服务</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> <strong>律师服务：</strong>合同审核、法律咨询</li>
+                <li><i class="bi bi-dot"></i> <strong>承包商：</strong>维修、装修、工程服务</li>
+                <li><i class="bi bi-dot"></i> <strong>设计师：</strong>室内设计、建筑设计</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-secondary">政府及其他</h6>
+              <ul class="list-unstyled small">
+                <li><i class="bi bi-dot"></i> <strong>政府费用：</strong>许可证、执照、税费</li>
+                <li><i class="bi bi-dot"></i> <strong>其他服务：</strong>咨询、检查、认证</li>
+                <li><i class="bi bi-dot"></i> <strong>记录建议：</strong>保留所有账单和收据</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript增强 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quickFillBtns = document.querySelectorAll('.quick-fill');
+    const clearBtn = document.getElementById('clearForm');
+    const providerTypeSelect = document.getElementById('provider_type');
+    const providerNameInput = document.getElementById('provider_name');
+    const descriptionInput = document.getElementById('description');
+    const amountInput = document.getElementById('amount');
+    const dueDateInput = document.getElementById('due_date');
+
+    // 快捷填充按钮
+    quickFillBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.dataset.type;
+            const provider = this.dataset.provider;
+            const desc = this.dataset.desc;
+            const amount = this.dataset.amount;
+
+            providerTypeSelect.value = type;
+            providerNameInput.value = provider;
+            descriptionInput.value = desc;
+            amountInput.value = amount;
+
+            // 设置默认到期日期（30天后）
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 30);
+            dueDateInput.value = dueDate.toISOString().split('T')[0];
+        });
+    });
+
+    // 清空表单
+    clearBtn.addEventListener('click', function() {
+        document.querySelector('form').reset();
+    });
+
+    // 服务类型变化时提供建议
+    providerTypeSelect.addEventListener('change', function() {
+        const type = this.value;
+        const suggestions = {
+            '律师': '法律咨询、合同审核、纠纷处理等服务',
+            '承包商': '房屋维修、装修改造、设备安装等工程',
+            '建筑师/设计师': '建筑设计、室内设计、装修方案等',
+            '政府费用': '许可证申请、执照费用、政府检查费等',
+            '其他专业服务': '专业咨询、技术服务、认证检查等'
+        };
+        
+        if (suggestions[type] && !descriptionInput.value) {
+            descriptionInput.placeholder = suggestions[type];
+        }
+    });
+
+    // 表单验证
+    const form = document.querySelector('.needs-validation');
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    // 金额输入格式化
+    amountInput.addEventListener('blur', function() {
+        if (this.value) {
+            this.value = parseFloat(this.value).toFixed(2);
+        }
+    });
+});
+</script>
+{% endblock %} 

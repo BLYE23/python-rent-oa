@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}维修工单详情 - {{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">维修工单详情</h4>
+      <p class="text-muted mb-0">工单号：{{ order.id }}</p>
+    </div>
+    <div>
+      <a href="{{ url_for('maintenance.list_orders') }}" class="btn btn-outline-secondary me-2">
+        <i class="bi bi-arrow-left"></i> 返回列表
+      </a>
+      <a href="{{ url_for('maintenance.edit_order', order_id=order.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil"></i> 编辑
+      </a>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <!-- 工单基本信息 -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h5 class="mb-0">基本信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">区域号:</td>
+                  <td class="fw-bold">{{ order.room.room_number if order.room else '未知' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">问题描述:</td>
+                  <td>{{ order.description }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">优先级:</td>
+                  <td>
+                    <span class="badge {% if order.priority == '紧急' %}bg-danger{% elif order.priority == '高' %}bg-warning{% else %}bg-secondary{% endif %}">
+                      {{ order.priority }}
+                    </span>
+                  </td>
+                </tr>
+
+              </table>
+            </div>
+            <div class="col-md-6">
+              <table class="table table-borderless">
+                <tr>
+                  <td class="text-muted">状态:</td>
+                  <td>
+                    {% set status_display = order.get_status_display() %}
+                    <span class="badge {% if status_display == '已完成' %}bg-success{% elif status_display == '进行中' %}bg-primary{% elif status_display == '已取消' %}bg-danger{% else %}bg-secondary{% endif %}">
+                      {{ status_display }}
+                    </span>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="text-muted">创建时间:</td>
+                  <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '未知' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">完成时间:</td>
+                  <td>{{ order.completed_at.strftime('%Y-%m-%d %H:%M') if order.completed_at else '未完成' }}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          {% if order.solution_description %}
+          <div class="mt-3">
+            <h6 class="text-muted">解决方案</h6>
+            <p class="mb-0 bg-light p-3 rounded">{{ order.solution_description }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <!-- 状态操作 -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h5 class="mb-0">状态操作</h5>
+        </div>
+        <div class="card-body">
+          {% if order.status == 'pending' %}
+            <div class="d-grid gap-2">
+              <form method="POST" action="{{ url_for('maintenance.update_status', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="new_status" value="已完成">
+                <button type="submit" class="btn btn-success w-100">
+                  <i class="bi bi-check-circle"></i> 标记为已完成
+                </button>
+              </form>
+            </div>
+          {% else %}
+            <div class="text-center text-muted">
+              <i class="bi bi-info-circle" style="font-size: 2rem;"></i>
+              <p class="mt-2">工单已完成</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 区域信息 -->
+      {% if order.room %}
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">区域信息</h5>
+        </div>
+        <div class="card-body">
+          <div class="text-center">
+            <i class="bi bi-house text-primary" style="font-size: 2rem;"></i>
+            <h6 class="mt-2">{{ order.room.room_number }}</h6>
+            <p class="text-muted mb-2">{{ order.room.room_type or '未设置类型' }}</p>
+            <small class="text-muted">状态：{{ order.room.rental_status }}</small>
+            <div class="mt-2">
+              <a href="{{ url_for('rooms.view_room', room_id=order.room.id) }}" class="btn btn-sm btn-outline-primary">
+                查看区域
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+
+{% endblock %} 

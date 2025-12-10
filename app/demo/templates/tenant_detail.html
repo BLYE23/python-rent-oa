@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+
+{% block page_title %}租客详情{% endblock %}
+
+{% block page_actions %}
+  <a href="{{ url_for('tenant.edit_tenant', tenant_id=tenant.id) }}" class="btn btn-outline-primary">
+    <i class="bi bi-pencil"></i> 编辑信息
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col-md-7">
+    <h4 class="mb-3">
+      <a href="{{ url_for('tenant.list_tenants') }}" class="text-decoration-none">
+        <i class="bi bi-arrow-left me-2"></i>租客
+      </a>
+    </h4>
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">{{ tenant.name }} - 租客信息</h5>
+        <div class="btn-group">
+          <a href="{{ url_for('tenant.edit_tenant', tenant_id=tenant.id) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-pencil"></i> 编辑
+          </a>
+          <a href="{{ url_for('tenant.view_contract', tenant_id=tenant.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-file-earmark-pdf"></i> 查看合同
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="showDeleteModal()">
+            <i class="bi bi-trash"></i> 删除
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="text-center mb-4">
+          <div class="avatar bg-light rounded-circle p-3 mx-auto mb-3 text-primary" style="width: 80px; height: 80px;">
+            <i class="bi bi-person fs-1"></i>
+          </div>
+          <h3 class="card-title mb-1">{{ tenant.name }}</h3>
+          <p class="text-muted">区域: {{ tenant.room.room_number if tenant.room else '未分配区域' }}</p>
+        </div>
+
+        <div class="info-group mb-3">
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">联系电话</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-telephone me-2 text-primary"></i>
+              <strong>{{ tenant.phone }}</strong>
+            </div>
+          </div>
+          
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">电子邮箱</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-envelope me-2 text-primary"></i>
+              <strong>{{ tenant.email or '未提供' }}</strong>
+            </div>
+          </div>
+          
+          <!-- 新增信用评分显示 -->
+          {% if tenant.credit_score %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">信用评分</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-graph-up me-2 text-primary"></i>
+              <strong>{{ tenant.credit_score }}</strong>
+              {% if tenant.credit_score >= 740 %}
+                <span class="badge bg-success ms-2">优秀</span>
+              {% elif tenant.credit_score >= 670 %}
+                <span class="badge bg-primary ms-2">良好</span>
+              {% elif tenant.credit_score >= 580 %}
+                <span class="badge bg-warning text-dark ms-2">一般</span>
+              {% else %}
+                <span class="badge bg-danger ms-2">较差</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          
+          <!-- 新增地址信息显示 -->
+          {% if tenant.street_address %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">地址</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-geo-alt me-2 text-primary"></i>
+              <strong>
+                {{ tenant.street_address }}<br>
+                {{ tenant.city }}, {{ tenant.state }} {{ tenant.zip_code }}
+              </strong>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <hr>
+
+        <div class="info-group">
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">入住日期</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-calendar-check me-2 text-success"></i>
+              <strong>{{ tenant.move_in_date.strftime('%Y-%m-%d') if tenant.move_in_date else '未记录' }}</strong>
+            </div>
+          </div>
+          
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">合同到期日</label>
+            <div class="d-flex align-items-center">
+              {% if tenant.contract_end_date %}
+                {% set days_left = (tenant.contract_end_date - today).days %}
+                <i class="bi bi-calendar-x me-2 {% if days_left < 30 %}text-warning{% else %}text-primary{% endif %}"></i>
+              {% else %}
+                <i class="bi bi-calendar-x me-2 text-muted"></i>
+              {% endif %}
+              <strong>
+                {% if tenant.contract_end_date %}
+                  {{ tenant.contract_end_date.strftime('%Y-%m-%d') }}
+                  {% set days_left = (tenant.contract_end_date - today).days %}
+                  {% if days_left < 0 %}
+                    <span class="badge bg-danger ms-2">已过期 {{ days_left|abs }} 天</span>
+                  {% elif days_left < 30 %}
+                    <span class="badge bg-warning text-dark ms-2">剩余 {{ days_left }} 天</span>
+                  {% endif %}
+                {% else %}
+                  未记录
+                {% endif %}
+              </strong>
+            </div>
+          </div>
+          
+          <!-- 新增分租信息显示 -->
+          {% if tenant.is_sublease %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">分租信息</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-people me-2 text-primary"></i>
+              <strong>
+                分租截止日期: {{ tenant.sublease_end_date.strftime('%Y-%m-%d') if tenant.sublease_end_date else '未设置' }}
+                <span class="badge bg-info ms-2">分租</span>
+              </strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">押金金额</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-safe me-2 text-primary"></i>
+              <strong>${{ tenant.deposit_amount or '0.00' }}</strong>
+            </div>
+          </div>
+          
+          <!-- 新增租金信息显示 -->
+          {% if tenant.rent_amount %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">月租金</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-cash-stack me-2 text-success"></i>
+              <strong>${{ tenant.rent_amount }}</strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if tenant.rent_due_day %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">租金到期日</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-calendar-date me-2 text-primary"></i>
+              <strong>每月 {{ tenant.rent_due_day }} 日</strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if tenant.late_fee_amount %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">滞纳金</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-exclamation-circle me-2 text-danger"></i>
+              <strong>${{ tenant.late_fee_amount }}</strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if tenant.rent_increase_rate %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">年租金增长率</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-graph-up-arrow me-2 text-primary"></i>
+              <strong>{{ tenant.rent_increase_rate }}%</strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          <!-- 新增保险信息显示 -->
+          {% if tenant.has_renters_insurance %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">租客保险</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-shield-check me-2 text-success"></i>
+              <strong>
+                {{ tenant.insurance_provider or '未知提供商' }}
+                {% if tenant.insurance_policy_number %}
+                (保单号: {{ tenant.insurance_policy_number }})
+                {% endif %}
+              </strong>
+            </div>
+          </div>
+          
+          {% if tenant.insurance_coverage_amount %}
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">保险金额</label>
+            <div class="d-flex align-items-center">
+              <i class="bi bi-currency-dollar me-2 text-primary"></i>
+              <strong>${{ tenant.insurance_coverage_amount }}</strong>
+            </div>
+          </div>
+          {% endif %}
+          
+          <div class="mb-2">
+            <label class="text-muted d-block mb-1">保险到期日</label>
+            <div class="d-flex align-items-center">
+              {% if tenant.insurance_expiry_date %}
+                {% set insurance_days_left = (tenant.insurance_expiry_date - today).days %}
+                <i class="bi bi-calendar-x me-2 {% if insurance_days_left < 30 %}text-warning{% else %}text-primary{% endif %}"></i>
+                <strong>
+                  {{ tenant.insurance_expiry_date.strftime('%Y-%m-%d') }}
+                  {% if insurance_days_left < 0 %}
+                    <span class="badge bg-danger ms-2">已过期</span>
+                  {% elif insurance_days_left < 30 %}
+                    <span class="badge bg-warning text-dark ms-2">即将到期</span>
+                  {% endif %}
+                </strong>
+              {% else %}
+                <i class="bi bi-calendar-x me-2 text-muted"></i>
+                <strong>未记录</strong>
+              {% endif %}
+            </div>
+          </div>
+          
+          {% else %}
+          <div class="mb-2">
+            <div class="d-flex align-items-center">
+              <i class="bi bi-shield-x me-2 text-muted"></i>
+              <span class="text-muted">无租客保险</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+
+  <!-- 右侧付款历史卡片 -->
+  <div class="col-md-5">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">租金付款记录</h5>
+        <a href="{{ url_for('income.add_rent') }}?tenant_id={{ tenant.id }}" class="btn btn-sm btn-success">
+          <i class="bi bi-plus-lg"></i> 添加收入记录
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>记录ID</th>
+              <th>日期</th>
+              <th>金额</th>
+              <th>类型</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+            <tr>
+              <td>{{ payment.id }}</td>
+              <td>{{ payment.income_date.strftime('%Y-%m-%d') if payment.income_date else '未记录' }}</td>
+              <td><strong class="text-success">￥{{ payment.amount }}</strong></td>
+              <td>{{ payment.income_type }}</td>
+              <td>{{ payment.description or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-5">
+                <div class="text-muted">
+                  <i class="bi bi-cash-stack display-6"></i>
+                  <p class="mt-3">暂无租金付款记录</p>
+                  <a href="{{ url_for('income.add_rent') }}?tenant_id={{ tenant.id }}" class="btn btn-success mt-2">添加收入记录</a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <small class="text-muted">总计 {{ payments|length }} 条付款记录</small>
+          </div>
+          <div>
+            <span class="fw-bold">付款总额: </span>
+            <span class="badge bg-success fs-6">￥{{ payments|sum(attribute='amount') }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 返回按钮 -->
+<div class="mt-4">
+  <a href="{{ url_for('tenant.list_tenants') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回租客列表
+  </a>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">确认删除租客</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>
+          <strong>此操作不可撤销！</strong>
+        </div>
+        <p>您确定要删除租客 <strong>{{ tenant.name }}</strong> 吗？</p>
+        <p class="text-muted">删除租客会同时删除所有相关的：</p>
+        <ul class="text-muted">
+          <li>收入记录</li>
+          <li>区域占用记录</li>
+          <li>所有关联数据</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <a href="{{ url_for('tenant.delete_tenant', tenant_id=tenant.id) }}" class="btn btn-danger">
+          <i class="bi bi-trash"></i> 确认删除
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showDeleteModal() {
+  var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+  deleteModal.show();
+}
+</script>
+{% endblock %}

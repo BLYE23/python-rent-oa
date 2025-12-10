@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block page_title %}录入房租{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-8 mx-auto">
+      <!-- 页面标题 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-cash-stack text-success me-2"></i>录入房租</h2>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('tenant.index') }}">概述</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('income.list_records') }}">收入记录</a></li>
+            <li class="breadcrumb-item active">录入房租</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 快捷操作卡片 -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>快速录入房租收入</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row">
+              <!-- 租客选择 -->
+              <div class="col-md-6 mb-3">
+                <label for="tenant_id" class="form-label">
+                  <i class="bi bi-person-fill text-primary me-1"></i>选择租客 <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="tenant_id" name="tenant_id" required>
+                  <option value="">-- 请选择租客 --</option>
+                  {% for tenant in tenants %}
+                  <option value="{{ tenant.id }}" 
+                          data-room="{{ tenant.room.room_number if tenant.room else '未分配' }}"
+                          data-rent="{{ tenant.monthly_rent or 0 }}"
+                          {% if request.args.get('tenant_id') == tenant.id|string %}selected{% endif %}>
+                    {{ tenant.name }} - {{ tenant.room.room_number if tenant.room else '未分配区域' }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">请选择一个租客</div>
+              </div>
+
+              <!-- 收入日期 -->
+              <div class="col-md-6 mb-3">
+                <label for="income_date" class="form-label">
+                  <i class="bi bi-calendar3 text-info me-1"></i>收入日期 <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" id="income_date" name="income_date" 
+                       value="{{ today }}" required>
+                <div class="invalid-feedback">请选择收入日期</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 租金金额 -->
+              <div class="col-md-6 mb-3">
+                <label for="amount" class="form-label">
+                  <i class="bi bi-currency-dollar text-success me-1"></i>租金金额 <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" class="form-control" id="amount" name="amount" 
+                         step="0.01" min="0" placeholder="0.00" required>
+                  <button type="button" class="btn btn-outline-secondary" id="autoFillAmount">
+                    <i class="bi bi-magic"></i> 自动填充
+                  </button>
+                </div>
+                <div class="invalid-feedback">请输入有效的租金金额</div>
+                <small class="form-text text-muted">根据租客合同自动填充金额</small>
+              </div>
+
+              <!-- 支付方式 -->
+              <div class="col-md-6 mb-3">
+                <label for="payment_method" class="form-label">
+                  <i class="bi bi-credit-card text-warning me-1"></i>支付方式
+                </label>
+                <select class="form-select" id="payment_method" name="payment_method">
+                  <option value="">-- 请选择支付方式 --</option>
+                  <option value="现金">现金</option>
+                  <option value="信用卡">信用卡</option>
+                  <option value="借记卡">借记卡</option>
+                  <option value="银行转账">银行转账</option>
+                  <option value="支票">支票</option>
+                  <option value="在线支付">在线支付</option>
+                  <option value="其他">其他</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 区域信息显示 -->
+            <div class="row" id="roomInfo" style="display: none;">
+              <div class="col-12 mb-3">
+                <div class="alert alert-info">
+                  <i class="bi bi-info-circle me-2"></i>
+                  <strong>区域信息：</strong>
+                  <span id="roomDisplay"></span> | 
+                  <strong>月租金：</strong>
+                  $<span id="rentDisplay">0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <!-- 发票号码 -->
+              <div class="col-md-6 mb-3">
+                <label for="invoice_number" class="form-label">
+                  <i class="bi bi-receipt text-secondary me-1"></i>发票号码/收据号
+                </label>
+                <input type="text" class="form-control" id="invoice_number" name="invoice_number" 
+                       placeholder="例如：INV-2023-001">
+                <small class="form-text text-muted">可选，用于记录跟踪</small>
+              </div>
+
+              <!-- 备注 -->
+              <div class="col-md-6 mb-3">
+                <label for="description" class="form-label">
+                  <i class="bi bi-chat-text text-secondary me-1"></i>备注说明
+                </label>
+                <input type="text" class="form-control" id="description" name="description" 
+                       placeholder="例如：2023年12月房租">
+                <small class="form-text text-muted">可选，补充说明信息</small>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="row">
+              <div class="col-12">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <a href="{{ url_for('tenant.index') }}" class="btn btn-outline-secondary">
+                      <i class="bi bi-arrow-left"></i> 返回概述
+                    </a>
+                    <a href="{{ url_for('income.list_records') }}" class="btn btn-outline-info">
+                      <i class="bi bi-list"></i> 查看记录
+                    </a>
+                  </div>
+                  <div>
+                    <button type="reset" class="btn btn-outline-warning">
+                      <i class="bi bi-arrow-clockwise"></i> 重置
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                      <i class="bi bi-check-circle"></i> 录入房租
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 最近房租记录 -->
+      {% if recent_rent_records %}
+      <div class="card mt-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>最近房租记录</h6>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>租客</th>
+                <th>日期</th>
+                <th>金额</th>
+                <th>支付方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for record in recent_rent_records %}
+              <tr>
+                <td>{{ record.tenant.name if record.tenant else '未知' }}</td>
+                <td>{{ record.income_date.strftime('%Y-%m-%d') }}</td>
+                <td class="text-success">${{ "%.2f"|format(record.amount) }}</td>
+                <td>{{ record.payment_method or '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript增强 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tenantSelect = document.getElementById('tenant_id');
+    const amountInput = document.getElementById('amount');
+    const autoFillBtn = document.getElementById('autoFillAmount');
+    const roomInfo = document.getElementById('roomInfo');
+    const roomDisplay = document.getElementById('roomDisplay');
+    const rentDisplay = document.getElementById('rentDisplay');
+
+    // 租客选择变化时显示区域信息
+    tenantSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        if (selectedOption.value) {
+            const roomNumber = selectedOption.dataset.room;
+            const monthlyRent = parseFloat(selectedOption.dataset.rent) || 0;
+            
+            roomDisplay.textContent = roomNumber;
+            rentDisplay.textContent = monthlyRent.toFixed(2);
+            roomInfo.style.display = 'block';
+        } else {
+            roomInfo.style.display = 'none';
+        }
+    });
+
+    // 自动填充租金金额
+    autoFillBtn.addEventListener('click', function() {
+        const selectedOption = tenantSelect.options[tenantSelect.selectedIndex];
+        if (selectedOption.value) {
+            const monthlyRent = parseFloat(selectedOption.dataset.rent) || 0;
+            amountInput.value = monthlyRent.toFixed(2);
+        } else {
+            alert('请先选择租客');
+        }
+    });
+
+    // 表单验证
+    const form = document.querySelector('.needs-validation');
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    // 如果URL中有tenant_id参数，自动触发变化事件
+    if (tenantSelect.value) {
+        tenantSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %} 
