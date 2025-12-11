@@ -1,80 +1,80 @@
-# 🏠 租客管理系统 (Tenant Management System)
+# 🏠 Tenant Management System (Rent OA)
 
-一个基于 Python 的房产租赁管理解决方案，旨在简化房东的日常管理工作。
+A Python-based rental property management solution designed to streamline daily operations for landlords.
 
-## 📖 项目简介
+## 📖 Introduction
 
-租客管理系统是一套完整的房产租赁管理解决方案，支持房间管理、租客管理、收支记录、维修工单等核心功能。系统采用 B/S 架构，本地运行，无需额外配置数据库环境。
+The Tenant Management System is a comprehensive solution for property rental management, supporting room management, tenant management, income/expense tracking, maintenance work orders, and more. The system uses a B/S architecture, runs locally, and requires no additional database configuration.
 
-## ✨ 核心功能
+## ✨ Core Features
 
-### 🏠 房间管理
-- **房间信息**：管理房号、类型、面积、租金等基本信息。
-- **状态追踪**：实时查看房间状态（已出租、待出租、维修中）。
-- **统计概览**：房间出租率和状态分布统计。
+### 🏠 Room Management
+- **Room Info**: Manage room number, type, area, rent, etc.
+- **Status Tracking**: Real-time view of room status (Rented, Vacant, Maintenance).
+- **Statistics**: Room occupancy rate and status distribution statistics.
 
-### 👥 租客管理
-- **档案管理**：租客基本身份信息和联系方式。
-- **租约管理**：入住日期、合同期限、到期提醒。
-- **状态监控**：在租、退租等状态管理。
+### 👥 Tenant Management
+- **Profile Management**: Tenant basic identity and contact information.
+- **Lease Management**: Move-in date, contract duration, expiration reminders.
+- **Status Monitoring**: Active, moved out, and other status management.
 
-### 💰 财务管理
-- **收入记录**：房租、服务费和其他收入的录入与查询。
-- **支出管理**：日常运营支出、固定月度支出及第三方账单。
-- **报表分析**：
-    - 收支统计报表
-    - 月度财务趋势分析
-    - 收入支出分类占比
+### 💰 Financial Management
+- **Income Records**: Recording and querying rent, service fees, and other income.
+- **Expense Management**: Daily operating expenses, fixed monthly expenses, and third-party bills.
+- **Financial Analysis**:
+    - Income/Expense statistical reports
+    - Monthly financial trend analysis
+    - Income/Expense category breakdown
 
-### 🔧 维修管理
-- **工单系统**：创建、分配和跟踪维修工单。
-- **费用记录**：维修产生的费用直接关联财务支出。
-- **优先级**：支持设置维修事项的优先级。
+### 🔧 Maintenance Management
+- **Work Orders**: Create, assign, and track maintenance work orders.
+- **Cost Recording**: Maintenance costs are directly linked to financial expenses.
+- **Priority**: Support for setting priority levels for maintenance items.
 
-## 🚀 快速开始
+## 🚀 Quick Start
 
-### 运行环境
-- **操作系统**：Windows 10/11
-- **无需安装 Python**：本项目内置 Python 运行环境。
+### Runtime Environment
+- **OS**: Windows 10/11
+- **No Python Install Needed**: This project comes with a built-in Python runtime environment.
 
-### 启动方式
-1. 进入项目根目录。
-2. 双击运行 `启动文件.vbs`。
-3. 系统将自动启动 Web 服务并打开浏览器访问 `http://localhost:5000`。
+### How to Launch
+1. Enter the project root directory.
+2. Double-click to run `启动文件.vbs`.
+3. The system will automatically start the Web service and open the browser to `http://localhost:5000`.
 
-## 🔑 默认账号
+## 🔑 Default Credentials
 
-- **用户名**：`admin`
-- **密码**：`admin`
+- **Username**: `admin`
+- **Password**: `admin`
 
-> ⚠️ **安全提示**：请在首次登录后务必修改管理员密码！
+> ⚠️ **Security Note**: Please change the administrator password immediately after the first login!
 
-## 🛠️ 技术栈
+## 🛠️ Technology Stack
 
-- **后端**：Python (Flask/Django 等 Web 框架)
-- **前端**：HTML/CSS/JavaScript
-- **数据库**：SQLite (本地文件存储)
-- **运行环境**：Portable Python (嵌入式)
+- **Backend**: Python (Flask)
+- **Frontend**: HTML/CSS/JavaScript
+- **Database**: SQLite (Local file storage)
+- **Runtime**: Portable Python (Embedded)
 
-## 📁 目录结构
+## 📁 Directory Structure
 
 ```text
-租客管理系统/
-├── app/                    # 应用程序核心代码
-│   ├── launcher.py        # 启动器脚本
-│   └── demo/              # 主应用源码
-├── data/                  # 数据存储目录
-│   └── db/               # SQLite 数据库文件
-├── python/               # 内置 Python 运行时环境
-├── scripts/              # 辅助工具脚本
-├── 启动文件.vbs          # Windows 启动脚本
-└── README.md            # 项目说明文档
+rent_oa/
+├── app/                    # Core application code
+│   ├── launcher.py        # Launcher script
+│   └── demo/              # Main application source
+├── data/                  # Data storage directory
+│   └── db/               # SQLite database files
+├── python/               # Built-in Python runtime
+├── scripts/              # Helper scripts
+├── 启动文件.vbs          # Windows startup script
+└── README.md            # Project documentation
 ```
 
-## 💾 数据备份
+## 💾 Data Backup
 
-建议定期备份 `data/` 目录，特别是 `data/db/tenantdb.sqlite` 文件，以防数据丢失。
+It is recommended to regularly backup the `data/` directory, especially the `data/db/tenantdb.sqlite` file, to prevent data loss.
 
 ---
-**版本**：v1.0.0
-**开发日期**：2024年12月
+**Version**: v1.0.0
+**Date**: December 2024
